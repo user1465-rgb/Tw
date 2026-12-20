@@ -23,7 +23,10 @@ MAX_AGE = 40 * 60   # aeltere Signale (z. B. wenn GitHub einen Lauf verspaetet) 
 
 
 def send(text):
-    token = os.environ.get("TELEGRAM_TOKEN", "").strip()
+    token = os.environ.get("TELEGRAM_TOKEN", "").strip().strip("\"'<> ")
+    if token.lower().startswith("bot") and ":" in token:
+        token = token[3:]
+    token = "".join(token.split())
     chat = os.environ.get("TELEGRAM_CHAT_ID", "").strip() or C.TELEGRAM_CHAT_ID
     if not token or not chat:
         print("--- (kein TELEGRAM_TOKEN/TELEGRAM_CHAT_ID, nur Ausgabe) ---\n" + text)
