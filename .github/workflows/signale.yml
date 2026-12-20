@@ -3,7 +3,7 @@ name: Signale suchen
 on:
   schedule:
     # Stuendlicher Start. Der Dauerlauf prueft dann selbst alle 15 Min (bot/loop.py).
-    - cron: "7,22,37,52 * * * *"
+    - cron: "7,22,37,52 6-21 * * *"
   workflow_dispatch:
 
 permissions:
