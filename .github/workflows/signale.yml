@@ -3,7 +3,7 @@ name: Signale suchen
 on:
   schedule:
     # Stuendlicher Start. Der Dauerlauf prueft dann selbst alle 15 Min (bot/loop.py).
-    - cron: "7 * * * *"
+    - cron: "7,22,37,52 * * * *"
   workflow_dispatch:
 
 permissions:
@@ -27,4 +27,12 @@ jobs:
         run: |
           git config user.name "signal-bot"
           git config user.email "signal-bot@users.noreply.github.com"
-          python3 -u bot/loop.py
+          # Dauerlauf nur bei oeffentlichem Repo (dort sind die Minuten gratis), sonst ein einzelner Lauf
+          if [ "${{ github.event.repository.private }}" = "false" ]; then
+            python3 -u bot/loop.py
+          else
+            echo "Repo ist privat: nur ein Lauf"
+            python3 bot/run.py
+            git add state/state.json
+            git diff --cached --quiet || (git commit -m "Zustand aktualisiert" && git push)
+          fi
