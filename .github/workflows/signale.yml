@@ -2,8 +2,8 @@ name: Signale suchen
 
 on:
   schedule:
-    # alle 15 Min, 06:00–21:59 UTC (= 07–23 Uhr Zuerich im Winter, 08–24 Uhr im Sommer)
-    - cron: "1,16,31,46 6-21 * * *"
+    # Stuendlicher Start. Der Dauerlauf prueft dann selbst alle 15 Min (bot/loop.py).
+    - cron: "7 * * * *"
   workflow_dispatch:
 
 permissions:
@@ -16,18 +16,15 @@ concurrency:
 jobs:
   run:
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 355
     steps:
       - uses: actions/checkout@v4
-      - name: Signale pruefen und senden
+      - name: Dauerlauf (alle 15 Min pruefen)
         env:
           TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           TWELVEDATA_API_KEY: ${{ secrets.TWELVEDATA_API_KEY }}
-        run: python3 bot/run.py
-      - name: Zustand speichern
         run: |
           git config user.name "signal-bot"
           git config user.email "signal-bot@users.noreply.github.com"
-          git add state/state.json
-          git diff --cached --quiet || (git commit -m "Zustand aktualisiert" && git push)
+          python3 -u bot/loop.py
