@@ -23,7 +23,7 @@ def analyze(bars, kind, p=None):
     """
     p = dict(
         tpo_len=C.TPO_LEN, tpo_min=C.TPO_MIN, ema=C.EMA_TREND, adx_min=C.ADX_MIN,
-        use_ema=True, use_adx=True, use_vwap=C.USE_VWAP, sl_atr=C.SL_ATR, rr=C.RR,
+        use_ema=C.USE_EMA, use_adx=C.USE_ADX, use_vwap=C.USE_VWAP, sl_atr=C.SL_ATR, rr=C.RR,
     ) | (p or {})
     o = [b["o"] for b in bars]
     h = [b["h"] for b in bars]

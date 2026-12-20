@@ -27,7 +27,9 @@ CRYPTO_MAX_HOURS = 8         # Krypto-Trade nach 8 Stunden schliessen, falls wed
 # Strategie
 TPO_LEN = 20                 # Two Pole Oscillator Glaettung
 TPO_MIN = 0.0                # Signal nur, wenn Oszillator mindestens so weit von 0 entfernt ist
+USE_EMA = True               # Long nur ueber EMA 200, Short nur darunter
 EMA_TREND = 200
+USE_ADX = False              # True = nur handeln, wenn ADX ueber ADX_MIN (weniger, nicht bessere Signale im Test)
 ADX_LEN = 14
 ADX_MIN = 20.0
 USE_VWAP = False             # True = Long nur ueber VWAP, Short nur darunter
