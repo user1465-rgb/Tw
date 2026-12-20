@@ -11,6 +11,9 @@ STOCKS = {
     "SPY (S&P 500)": "SPY",
 }
 
+# Telegram-Chat, an den die Signale gehen (wird genommen, wenn das Secret TELEGRAM_CHAT_ID leer ist)
+TELEGRAM_CHAT_ID = "7875895917"
+
 TIMEFRAME_MIN = 15           # Kerzen in Minuten
 
 # Konto fuer Paper Trading
