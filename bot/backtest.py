@@ -13,17 +13,21 @@ import data  # noqa: E402
 from strategy import analyze  # noqa: E402
 from trade import allowed, follow, cost_r  # noqa: E402
 
-VARIANTS = {
+BASE = {
     "A: nur Two Pole Oscillator": dict(use_ema=False, use_adx=False, use_vwap=False),
     "B: + EMA 200 Trend": dict(use_ema=True, use_adx=False, use_vwap=False),
     "C: + EMA 200 + ADX>20": dict(use_ema=True, use_adx=True, use_vwap=False),
     "D: + EMA 200 + ADX>20 + VWAP": dict(use_ema=True, use_adx=True, use_vwap=True),
     "E: wie C, SL 2 x ATR": dict(use_ema=True, use_adx=True, use_vwap=False, sl_atr=2.0),
-    "F: wie C, Ziel 1:1.5": dict(use_ema=True, use_adx=True, use_vwap=False, rr=1.5),
+    "G: wie E, nur starke Signale (Osz. weiter als 0.5 von 0)": dict(use_ema=True, use_adx=True, use_vwap=False, sl_atr=2.0, tpo_min=0.5),
 }
+VARIANTS = {f"{tf} Min {k}": (tf, v) for tf in (15, 60) for k, v in BASE.items()}
 
 
-def run(bars, kind, params):
+def run(bars15, kind, spec):
+    tf, params = spec
+    C.TIMEFRAME_MIN = tf
+    bars = data.resample(bars15, kind, tf)
     sigs = analyze(bars, kind, params)
     trades = []
     busy_until = -1
@@ -34,7 +38,7 @@ def run(bars, kind, params):
         if res is None:
             break
         net = res["r"] - cost_r(s, kind)
-        trades.append(dict(t=s["t"], side=s["side"], reason=res["reason"], r=net))
+        trades.append(dict(t=s["t"], side=s["side"], reason=res["reason"], r=net, gross=res["r"]))
         busy_until = res["t"]
     return trades
 
@@ -42,7 +46,7 @@ def run(bars, kind, params):
 def stats(trades, days):
     n = len(trades)
     if n == 0:
-        return dict(n=0, per_day=0, win=0, tp=0, sl=0, total=0, avg=0, dd=0)
+        return dict(n=0, per_day=0, win=0, tp=0, sl=0, total=0, avg=0, dd=0, gross=0)
     wins = sum(1 for t in trades if t["r"] > 0)
     total = sum(t["r"] for t in trades)
     eq = peak = dd = 0.0
@@ -52,12 +56,12 @@ def stats(trades, days):
         dd = min(dd, eq - peak)
     return dict(n=n, per_day=n / days, win=100 * wins / n,
                 tp=sum(t["reason"] == "TP" for t in trades), sl=sum(t["reason"] == "SL" for t in trades),
-                total=total, avg=total / n, dd=dd)
+                total=total, avg=total / n, dd=dd, gross=sum(t["gross"] for t in trades))
 
 
 def row(name, s):
     return (f"| {name} | {s['n']} | {s['per_day']:.1f} | {s['win']:.0f} % | {s['tp']}/{s['sl']} | "
-            f"{s['total']:+.1f} R | {s['avg']:+.2f} R | {s['dd']:.1f} R |")
+            f"{s['gross']:+.1f} R | {s['total']:+.1f} R | {s['avg']:+.2f} R | {s['dd']:.1f} R |")
 
 
 def main():
@@ -75,7 +79,7 @@ def main():
     def span_days(b):
         return (b[-1]["t"] - b[0]["t"]) / 86400
 
-    head = "| Variante | Trades | pro Tag | Treffer | TP/SL | Summe | Ø pro Trade | max. Rückgang |\n|---|---|---|---|---|---|---|---|"
+    head = "| Variante | Trades | pro Tag | Treffer | TP/SL | ohne Kosten | mit Kosten | Ø pro Trade | max. Rückgang |\n|---|---|---|---|---|---|---|---|---|"
     lines = [f"# Backtest Signal-Bot\n\nErstellt: {datetime.now(timezone.utc):%Y-%m-%d %H:%M} UTC  ",
              "15-Minuten-Kerzen. Krypto: Coinbase, "
              f"{cdays} Tage. QQQ/SPY: Yahoo, 60 Tage (mehr gibt es gratis nicht in 15 Min).  ",
@@ -95,11 +99,12 @@ def main():
         days = max(span_days(b) for _, b in markets.values())
         lines.append(row(vname, stats(tot, days)))
 
-    lines.append("\n## Je Wert (Variante C)\n")
-    lines.append(head.replace("Variante", "Wert"))
-    for name, (kind, b) in markets.items():
-        tr = [t for t in all_tr["C: + EMA 200 + ADX>20"] if t["m"] == name]
-        lines.append(row(name, stats(tr, span_days(b))))
+    for vname in [k for k in all_tr if k.endswith(("C: + EMA 200 + ADX>20", "E: wie C, SL 2 x ATR"))]:
+        lines.append(f"\n## Je Wert ({vname})\n")
+        lines.append(head.replace("Variante", "Wert"))
+        for name, (kind, b) in markets.items():
+            tr = [t for t in all_tr[vname] if t["m"] == name]
+            lines.append(row(name, stats(tr, span_days(b))))
 
     lines.append("\n## Stabilität: erste vs. zweite Hälfte (Krypto)\n")
     lines.append(head)

@@ -6,7 +6,10 @@ import config as C
 from strategy import session_key, NY
 
 ZH = ZoneInfo(C.TIMEZONE)
-GRAN = C.TIMEFRAME_MIN * 60
+
+
+def gran():
+    return C.TIMEFRAME_MIN * 60
 
 
 def is_quiet(ts):
@@ -18,7 +21,7 @@ def is_quiet(ts):
 
 def allowed(sig, kind):
     """Darf dieses Signal gemeldet werden? (Ruhezeit, US-Handelsschluss)"""
-    close_ts = sig["t"] + GRAN
+    close_ts = sig["t"] + gran()
     if is_quiet(close_ts):
         return False
     if kind == "stock":
@@ -48,11 +51,11 @@ def follow(bars, sig, kind, start=None):
             return _res("SL", sig["sl"], sig, b["t"])
         if hit_tp:
             return _res("TP", sig["tp"], sig, b["t"])
-        if kind == "crypto" and n >= C.CRYPTO_MAX_BARS:
+        if kind == "crypto" and n * C.TIMEFRAME_MIN >= C.CRYPTO_MAX_HOURS * 60:
             return _res("ZEIT", b["c"], sig, b["t"])
         if kind == "stock":
-            ny = datetime.fromtimestamp(b["t"] + GRAN, tz=timezone.utc).astimezone(NY)
-            if ny.hour >= 16:
+            ny = datetime.fromtimestamp(b["t"] + gran(), tz=timezone.utc).astimezone(NY)
+            if ny.hour >= 16 or (ny.hour == 15 and ny.minute > 45):
                 return _res("ZEIT", b["c"], sig, b["t"])
     return None
 

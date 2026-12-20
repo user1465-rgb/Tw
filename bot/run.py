@@ -16,7 +16,7 @@ sys.path.insert(0, os.path.dirname(__file__))
 import config as C  # noqa: E402
 import data  # noqa: E402
 from strategy import analyze, fmt_price  # noqa: E402
-from trade import ZH, GRAN, allowed, follow, position, is_quiet  # noqa: E402
+from trade import ZH, gran, allowed, follow, position, is_quiet  # noqa: E402
 
 STATE = os.path.join(os.path.dirname(__file__), "..", "state", "state.json")
 MAX_AGE = 40 * 60   # aeltere Signale (z. B. wenn GitHub einen Lauf verspaetet) nicht mehr senden
@@ -52,7 +52,7 @@ def signal_text(name, kind, s, test=False):
         lines.append("🧪 TEST-SIGNAL (nicht handeln, nur Funktionstest)")
     lines += [
         f"{'🟢 LONG' if long else '🔴 SHORT'}  {name}  ({C.TIMEFRAME_MIN} Min)",
-        f"Kerze bis {local(s['t'] + GRAN)} Uhr",
+        f"Kerze bis {local(s['t'] + gran())} Uhr",
         "",
         f"Einstieg:     {fmt_price(s['entry'])}",
         f"Stop-Loss:    {fmt_price(s['sl'])}  ({pct(s['sl']):+.2f} %)",
@@ -69,7 +69,7 @@ def signal_text(name, kind, s, test=False):
     if kind == "stock":
         lines.append("Spätestens zum US-Börsenschluss (22:00) schliessen.")
     else:
-        lines.append(f"Nach {C.CRYPTO_MAX_BARS * C.TIMEFRAME_MIN // 60} Std. ohne Ziel/Stop schliessen.")
+        lines.append(f"Nach {C.CRYPTO_MAX_HOURS} Std. ohne Ziel/Stop schliessen.")
     lines.append("Keine Anlageberatung.")
     return "\n".join(lines)
 
@@ -98,8 +98,10 @@ def save_state(st):
 
 def fetch(kind, sym):
     if kind == "crypto":
-        return data.closed_only(data.coinbase(sym, pages=3))
-    return data.closed_only(data.stock(sym, "10d"))
+        bars = data.closed_only(data.coinbase(sym, pages=3 * C.TIMEFRAME_MIN // 15))
+    else:
+        bars = data.closed_only(data.stock(sym, "60d"))
+    return data.resample(bars, kind, C.TIMEFRAME_MIN)
 
 
 def main():
@@ -151,7 +153,7 @@ def main():
             if not s:
                 continue
             key = f"{name}|{s['t']}|{s['side']}"
-            if key in st["sent"] or now - (s["t"] + GRAN) > MAX_AGE or not allowed(s, kind):
+            if key in st["sent"] or now - (s["t"] + gran()) > MAX_AGE or not allowed(s, kind):
                 continue
             if is_quiet(now):
                 continue

@@ -22,7 +22,7 @@ MAX_LEVERAGE = 1.0           # Position hoechstens so gross wie Konto x Hebel
 ATR_LEN = 14
 SL_ATR = 1.5                 # Stop-Loss = 1.5 x ATR vom Einstieg
 RR = 2.0                     # Take-Profit = 2 x Risiko (Chance/Risiko 1:2)
-CRYPTO_MAX_BARS = 32         # Krypto-Trade nach 8 Stunden schliessen (32 x 15 Min)
+CRYPTO_MAX_HOURS = 8         # Krypto-Trade nach 8 Stunden schliessen, falls weder Ziel noch Stop
 
 # Strategie
 TPO_LEN = 20                 # Two Pole Oscillator Glaettung
