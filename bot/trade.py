@@ -1,0 +1,79 @@
+"""Gemeinsame Regeln fuer Backtest und Live-Bot: Filter, Ausstieg, Positionsgroesse."""
+from datetime import datetime, timezone
+from zoneinfo import ZoneInfo
+
+import config as C
+from strategy import session_key, NY
+
+ZH = ZoneInfo(C.TIMEZONE)
+
+
+def gran():
+    return C.TIMEFRAME_MIN * 60
+
+
+def is_quiet(ts):
+    h = datetime.fromtimestamp(ts, tz=timezone.utc).astimezone(ZH).hour
+    if C.QUIET_START_HOUR > C.QUIET_END_HOUR:
+        return h >= C.QUIET_START_HOUR or h < C.QUIET_END_HOUR
+    return C.QUIET_START_HOUR <= h < C.QUIET_END_HOUR
+
+
+def allowed(sig, kind):
+    """Darf dieses Signal gemeldet werden? (Ruhezeit, US-Handelsschluss)"""
+    close_ts = sig["t"] + gran()
+    if is_quiet(close_ts):
+        return False
+    if kind == "stock":
+        ny = datetime.fromtimestamp(close_ts, tz=timezone.utc).astimezone(NY)
+        if ny.hour * 60 + ny.minute > 15 * 60 + 30:   # keine neuen Trades in der letzten halben Stunde
+            return False
+    return True
+
+
+def follow(bars, sig, kind, start=None):
+    """Verfolgt einen Trade ab der Kerze nach dem Signal.
+
+    Rueckgabe: None (noch offen) oder dict(reason, price, r, t)
+    reason: TP, SL oder ZEIT. Werden SL und TP in derselben Kerze beruehrt, zaehlt SL (vorsichtig).
+    """
+    long = sig["side"] == "LONG"
+    key = session_key(sig["t"], kind)
+    idx = [i for i, b in enumerate(bars) if b["t"] > sig["t"]]
+    for n, i in enumerate(idx, start=1):
+        b = bars[i]
+        if kind == "stock" and session_key(b["t"], kind) != key:
+            prev = bars[i - 1]
+            return _res("ZEIT", prev["c"], sig, prev["t"])
+        hit_sl = b["l"] <= sig["sl"] if long else b["h"] >= sig["sl"]
+        hit_tp = b["h"] >= sig["tp"] if long else b["l"] <= sig["tp"]
+        if hit_sl:
+            return _res("SL", sig["sl"], sig, b["t"])
+        if hit_tp:
+            return _res("TP", sig["tp"], sig, b["t"])
+        if kind == "crypto" and n * C.TIMEFRAME_MIN >= C.CRYPTO_MAX_HOURS * 60:
+            return _res("ZEIT", b["c"], sig, b["t"])
+        if kind == "stock":
+            ny = datetime.fromtimestamp(b["t"] + gran(), tz=timezone.utc).astimezone(NY)
+            if ny.hour >= 16 or (ny.hour == 15 and ny.minute > 45):
+                return _res("ZEIT", b["c"], sig, b["t"])
+    return None
+
+
+def _res(reason, price, sig, t):
+    move = price - sig["entry"] if sig["side"] == "LONG" else sig["entry"] - price
+    return dict(reason=reason, price=price, r=move / sig["risk"], t=t)
+
+
+def cost_r(sig, kind):
+    return C.COST_PCT[kind] / 100 * sig["entry"] / sig["risk"]
+
+
+def position(sig):
+    """Positionsgroesse fuer 1 % Risiko, begrenzt auf Konto x Hebel."""
+    risk_usd = C.ACCOUNT_USD * C.RISK_PCT / 100
+    qty = risk_usd / sig["risk"]
+    cap = C.ACCOUNT_USD * C.MAX_LEVERAGE / sig["entry"]
+    capped = qty > cap
+    qty = min(qty, cap)
+    return dict(qty=qty, notional=qty * sig["entry"], risk_usd=qty * sig["risk"], capped=capped)

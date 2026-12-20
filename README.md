@@ -1,1 +1,60 @@
-# Tw
+# Tw – Trading-Signal-Bot
+
+Der Bot sucht alle 15 Minuten nach Long/Short-Signalen und schickt sie an Telegram (@Twoscibot).
+**Er handelt nie selbst.** Du entscheidest und führst die Trades von Hand im TradingView Paper Trading aus.
+Keine Anlageberatung.
+
+## Was der Bot macht
+
+- **Werte:** BTC, ETH, SOL (rund um die Uhr) sowie QQQ (Nasdaq 100) und SPY (S&P 500) während der US-Börsenzeit (15:30–22:00 Uhr Zürich).
+- **Kerzen:** 15 Minuten.
+- **Signal:** Nachbau des *Two Pole Oscillator* (BigBeluga). Long, wenn er unter 0 nach oben dreht; Short, wenn er über 0 nach unten dreht.
+  Zusätzlich nur in Trendrichtung: Long nur über der EMA 200, Short nur darunter.
+- **Stop-Loss:** 1.5 × ATR (durchschnittliche Kerzengrösse). **Take-Profit:** 2 × Risiko (Chance/Risiko 1:2).
+- **Positionsgrösse:** 1 % Risiko von 10'000 USD = 100 USD, aber höchstens so gross wie das Konto (kein Hebel).
+- **Pro Wert nur ein offener Trade.** Der Bot meldet auch, wenn Ziel, Stop oder die Zeit erreicht ist.
+- **Ruhezeit:** 23:00–07:00 Uhr keine Nachrichten.
+- Einstellungen kannst du in `bot/config.py` ändern.
+
+## Backtest
+
+Ergebnis: [`backtest/ergebnis.md`](backtest/ergebnis.md). Neu rechnen: *Actions → Backtest → Run workflow*.
+
+## Einrichten (Schritt für Schritt, geht auf iPad/iPhone im Browser)
+
+### 1. Telegram vorbereiten
+1. In Telegram **@BotFather** öffnen → `/revoke` → **@Twoscibot** wählen. Du bekommst ein **neues Token**. Das alte (das im Chat stand) ist damit ungültig.
+2. Deinen Bot **@Twoscibot** öffnen und auf **Start** tippen (sonst darf er dir nicht schreiben).
+3. **@userinfobot** öffnen → Start. Er zeigt deine **Id** (eine Zahl). Das ist deine Chat-ID.
+
+Token und Chat-ID **nie** in einen Chat schreiben, nur in GitHub eintragen (Schritt 3).
+
+### 2. (Optional) Twelve Data Key
+Ohne Key holt der Bot die QQQ/SPY-Kurse von Yahoo. Mit Key (stabiler): auf twelvedata.com gratis registrieren → *API Keys* → Key kopieren.
+
+### 3. Secrets in GitHub eintragen
+1. github.com/user1465-rgb/Tw öffnen → **Settings** (Zahnrad oben; auf dem iPhone evtl. im Menü „…“).
+2. Links **Secrets and variables** → **Actions** → grüner Knopf **New repository secret**.
+3. Drei Secrets anlegen (Name genau so schreiben):
+   - `TELEGRAM_TOKEN` → das neue Token von BotFather
+   - `TELEGRAM_CHAT_ID` → deine Zahl von @userinfobot
+   - `TWELVEDATA_API_KEY` → dein Twelve Data Key (optional)
+
+### 4. Test-Signal schicken
+1. Oben auf **Actions** → links **Test-Signal senden** → rechts **Run workflow** → grüner Knopf **Run workflow**.
+2. Nach ca. 30 Sekunden kommt in Telegram eine Nachricht „🧪 TEST-SIGNAL“. Grüner Haken = alles ok. Rotes X = Lauf antippen, die Fehlermeldung sagt, was fehlt.
+
+### 5. Bot einschalten
+1. **Actions** → links **Signale suchen**. Falls dort „This scheduled workflow is disabled“ steht: **Enable workflow**.
+2. Ab jetzt läuft er automatisch alle 15 Minuten von 07 bis 23 Uhr (GitHub startet manchmal ein paar Minuten zu spät).
+3. Ausschalten: **Actions → Signale suchen → „…“ → Disable workflow**.
+
+### 6. Paper Trading in TradingView
+1. Chart öffnen (z. B. `COINBASE:BTCUSD`, `NASDAQ:QQQ`, `AMEX:SPY`), 15-Minuten-Kerzen.
+2. Unten **Trading Panel** → **Paper Trading** verbinden (Startkapital 10'000 USD einstellen).
+3. Bei einer Meldung: Kauf (Long) oder Verkauf (Short), Menge aus der Nachricht, **Stop-Loss und Take-Profit** gleich mit eingeben.
+4. Ergebnisse notieren (die ✅/❌-Nachrichten des Bots helfen dabei).
+
+## Kosten / GitHub-Minuten
+Bei einem privaten Repo hat GitHub 2'000 Gratis-Minuten pro Monat. Der Bot braucht ca. 1'950. Werden sie knapp,
+hält GitHub die Läufe bis Monatsende einfach an (es kostet nichts, solange du kein Zahlungslimit eingerichtet hast).
