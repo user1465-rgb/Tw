@@ -1,0 +1,41 @@
+"""Einstellungen des Signal-Bots. Hier kannst du Werte anpassen."""
+
+# Maerkte: Name -> (Quelle, Symbol bei der Quelle)
+CRYPTO = {
+    "BTC/USD": "BTC-USD",
+    "ETH/USD": "ETH-USD",
+    "SOL/USD": "SOL-USD",
+}
+STOCKS = {
+    "QQQ (Nasdaq 100)": "QQQ",
+    "SPY (S&P 500)": "SPY",
+}
+
+TIMEFRAME_MIN = 15           # Kerzen in Minuten
+
+# Konto fuer Paper Trading
+ACCOUNT_USD = 10_000
+RISK_PCT = 1.0               # Risiko pro Trade in Prozent des Kontos
+MAX_LEVERAGE = 1.0           # Position hoechstens so gross wie Konto x Hebel
+
+# Stop-Loss / Take-Profit
+ATR_LEN = 14
+SL_ATR = 1.5                 # Stop-Loss = 1.5 x ATR vom Einstieg
+RR = 2.0                     # Take-Profit = 2 x Risiko (Chance/Risiko 1:2)
+CRYPTO_MAX_BARS = 32         # Krypto-Trade nach 8 Stunden schliessen (32 x 15 Min)
+
+# Strategie
+TPO_LEN = 20                 # Two Pole Oscillator Glaettung
+TPO_MIN = 0.0                # Signal nur, wenn Oszillator mindestens so weit von 0 entfernt ist
+EMA_TREND = 200
+ADX_LEN = 14
+ADX_MIN = 20.0
+USE_VWAP = False             # True = Long nur ueber VWAP, Short nur darunter
+
+# Ruhezeit (Zeit Zuerich): keine Nachrichten
+QUIET_START_HOUR = 23
+QUIET_END_HOUR = 7
+TIMEZONE = "Europe/Zurich"
+
+# Geschaetzte Kosten pro Trade (Hin und zurueck), in Prozent vom Preis
+COST_PCT = {"crypto": 0.10, "stock": 0.02}
