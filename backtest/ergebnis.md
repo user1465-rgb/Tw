@@ -1,6 +1,6 @@
 # Backtest Signal-Bot
 
-Erstellt: 2026-12-21 22:35 UTC  
+Erstellt: 2026-12-21 22:49 UTC  
 15-Minuten-Kerzen. Krypto: Coinbase, 180 Tage. QQQ/SPY: Yahoo, 60 Tage (mehr gibt es gratis nicht in 15 Min).  
 Ruhezeit 23–07 Uhr berücksichtigt, nur ein offener Trade pro Wert, Kosten abgezogen. R = Vielfaches des Risikos (1 R = 1 % Konto = 100 USD).
 
