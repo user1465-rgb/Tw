@@ -1,5 +1,23 @@
 {
  "active": {},
+ "news": {
+  "date": "2026-12-21",
+  "earnings": [],
+  "errors": [
+   "Quartalszahlen: kein TWELVEDATA_API_KEY, Quartalszahlen-Pause aus"
+  ],
+  "macro": [
+   [
+    1798032600,
+    "Core PCE Price Index m/m"
+   ],
+   [
+    1798032600,
+    "Final GDP q/q"
+   ]
+  ],
+  "tried": 1797894959.5744026
+ },
  "sent": [
   "BTC/USD|1797878700|SHORT",
   "QQQ (Nasdaq 100)|1797878700|LONG",
