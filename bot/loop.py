@@ -22,7 +22,7 @@ OFFSET = 45          # Sekunden nach Kerzenschluss warten, bis die Daten da sind
 
 
 def commit_state():
-    subprocess.run(["git", "add", "state/state.json"], check=False)
+    subprocess.run(["git", "add", "state/"], check=False)
     if subprocess.run(["git", "diff", "--cached", "--quiet"]).returncode != 0:
         subprocess.run(["git", "commit", "-qm", "Zustand aktualisiert"], check=False)
         for _ in range(3):
@@ -38,7 +38,7 @@ def restart():
         return
     req = urllib.request.Request(
         f"https://api.github.com/repos/{repo}/actions/workflows/signale.yml/dispatches",
-        data=json.dumps({"ref": "main"}).encode(), method="POST",
+        data=json.dumps({"ref": "main", "inputs": {"force": "1"}}).encode(), method="POST",
         headers={"Authorization": f"Bearer {token}", "Accept": "application/vnd.github+json"})
     try:
         urllib.request.urlopen(req, timeout=30).read()
@@ -74,8 +74,17 @@ def already_running():
     return False
 
 
+def code_changed():
+    """Wurde der Bot-Code auf main geaendert? Dann neu starten, damit er sofort gilt."""
+    if subprocess.run(["git", "fetch", "-q", "origin", "main"]).returncode != 0:
+        return False
+    a = subprocess.run(["git", "rev-parse", "HEAD:bot"], capture_output=True, text=True).stdout.strip()
+    b = subprocess.run(["git", "rev-parse", "FETCH_HEAD:bot"], capture_output=True, text=True).stdout.strip()
+    return bool(a and b and a != b)
+
+
 def main():
-    if already_running():
+    if os.environ.get("FORCE") != "1" and already_running():
         print("Dauerlauf laeuft bereits, nichts zu tun")
         return
     start = time.time()
@@ -88,6 +97,10 @@ def main():
         except Exception:  # noqa: BLE001
             traceback.print_exc()
         commit_state()
+        if code_changed():
+            print("Neuer Code auf main, starte neu")
+            restart()
+            return
         nxt = (time.time() // step + 1) * step + OFFSET
         if nxt - start > MAX_HOURS * 3600:
             print("Maximale Laufzeit erreicht, starte Nachfolger")

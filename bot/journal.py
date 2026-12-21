@@ -1,0 +1,60 @@
+"""Trefferliste (state/trades.csv), Tagesbremse und Wochenbericht."""
+import csv
+import os
+from collections import defaultdict
+from datetime import datetime, timezone
+
+import config as C
+from trade import ZH
+
+PATH = os.path.join(os.path.dirname(__file__), "..", "state", "trades.csv")
+FIELDS = ["signal_zeit", "ende_zeit", "wert", "art", "richtung", "einstieg", "ausstieg", "grund", "r"]
+
+
+def _z(ts):
+    return datetime.fromtimestamp(ts, tz=timezone.utc).astimezone(ZH)
+
+
+def add(name, kind, a, res):
+    new = not os.path.exists(PATH)
+    with open(PATH, "a", newline="") as f:
+        w = csv.writer(f)
+        if new:
+            w.writerow(FIELDS)
+        w.writerow([_z(a["t"] + C.TIMEFRAME_MIN * 60).strftime("%Y-%m-%d %H:%M"),
+                    _z(res["t"] + C.TIMEFRAME_MIN * 60).strftime("%Y-%m-%d %H:%M"),
+                    name, kind, a["side"], f"{a['entry']:.6g}", f"{res['price']:.6g}", res["reason"], f"{res['r']:.2f}"])
+
+
+def load():
+    if not os.path.exists(PATH):
+        return []
+    with open(PATH, newline="") as f:
+        return [dict(r, r=float(r["r"])) for r in csv.DictReader(f)]
+
+
+def losses_today(now):
+    day = _z(now).strftime("%Y-%m-%d")
+    return sum(1 for t in load() if t["ende_zeit"].startswith(day) and t["r"] < 0)
+
+
+def weekly_report(now, days=7):
+    cut = _z(now - days * 86400).strftime("%Y-%m-%d %H:%M")
+    tr = [t for t in load() if t["ende_zeit"] >= cut]
+    alltime = load()
+    if not tr:
+        return "📊 Wochenbericht: Diese Woche wurde kein Trade abgeschlossen."
+    per = defaultdict(list)
+    for t in tr:
+        per[t["wert"]].append(t["r"])
+    tot = sum(t["r"] for t in tr)
+    wins = sum(1 for t in tr if t["r"] > 0)
+    lines = [f"📊 Wochenbericht (letzte {days} Tage)",
+             f"Trades: {len(tr)}, Treffer: {wins} ({100 * wins / len(tr):.0f} %)",
+             f"Ergebnis: {tot:+.1f} R (≈ {tot * C.ACCOUNT_USD * C.RISK_PCT / 100:+.0f} USD, ohne Gebühren)", "",
+             "Je Wert:"]
+    for k, v in sorted(per.items(), key=lambda x: -sum(x[1])):
+        lines.append(f"• {k}: {len(v)} Trades, {sum(v):+.1f} R")
+    lines.append("")
+    lines.append(f"Seit Start: {len(alltime)} Trades, {sum(t['r'] for t in alltime):+.1f} R")
+    return "\n".join(lines)

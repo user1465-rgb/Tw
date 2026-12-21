@@ -15,6 +15,8 @@ from datetime import datetime, timezone
 sys.path.insert(0, os.path.dirname(__file__))
 import config as C  # noqa: E402
 import data  # noqa: E402
+import journal  # noqa: E402
+import news  # noqa: E402
 from strategy import analyze, fmt_price  # noqa: E402
 from trade import ZH, gran, allowed, follow, position, is_quiet  # noqa: E402
 
@@ -121,6 +123,16 @@ def main():
 
     st = load_state()
     errors = 0
+    news.refresh(st)
+
+    # Wochenbericht: Sonntag 18 Uhr (Zuerich)
+    z = datetime.fromtimestamp(now, tz=timezone.utc).astimezone(ZH)
+    week = z.strftime("%G-W%V")
+    if z.weekday() == 6 and z.hour >= 18 and st.get("last_report") != week:
+        send(journal.weekly_report(now))
+        st["last_report"] = week
+
+    brake = journal.losses_today(now) >= C.MAX_LOSSES_PER_DAY
     markets = [(n, "crypto", s) for n, s in C.CRYPTO.items()] + [(n, "stock", s) for n, s in C.STOCKS.items()]
     for name, kind, sym in markets:
         if kind == "stock":
@@ -145,12 +157,24 @@ def main():
                 if not is_quiet(now):
                     send(result_text(name, a, res))
                 print(f"{name}: Trade beendet {res['reason']} {res['r']:+.2f} R")
+                journal.add(name, kind, a, res)
                 del st["active"][name]
+                if not brake and journal.losses_today(now) >= C.MAX_LOSSES_PER_DAY:
+                    brake = True
+                    if not is_quiet(now):
+                        send(f"🛑 Tagesbremse: {C.MAX_LOSSES_PER_DAY} Verluste heute. Bis morgen keine neuen Signale.")
             else:
                 print(f"{name}: Trade läuft noch")
                 continue
 
         # 2) neues Signal auf den letzten beiden geschlossenen Kerzen
+        if brake:
+            print(f"{name}: Tagesbremse aktiv")
+            continue
+        why = news.blocked(st, kind, sym, now)
+        if why:
+            print(f"{name}: News-Pause ({why})")
+            continue
         if kind == "crypto" and sum(1 for n in st["active"] if n in C.CRYPTO) >= C.MAX_CRYPTO_OPEN:
             print(f"{name}: schon ein Krypto-Trade offen, kein neues Signal")
             continue

@@ -20,6 +20,7 @@ STOCKS = {
     "MSFT (Microsoft)": "MSFT",
     "AAPL (Apple)": "AAPL",
 }
+MAX_LOSSES_PER_DAY = 3       # Tagesbremse: nach so vielen Verlusten heute keine neuen Signale
 MAX_CRYPTO_OPEN = 1          # BTC/ETH/SOL laufen fast gleich: hoechstens 1 Krypto-Trade gleichzeitig
 
 # Telegram-Chat, an den die Signale gehen (wird genommen, wenn das Secret TELEGRAM_CHAT_ID leer ist)
