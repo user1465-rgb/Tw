@@ -131,6 +131,20 @@ def main():
     lines += [f"| {k} " + stats([t for t in tr if t["kind"] == "crypto" and t["t"] >= mid], days / 2) for k, tr in res.items()]
     lines += ["\n## Nur QQQ + SPY\n", head]
     lines += [f"| {k} " + stats([t for t in tr if t["kind"] == "stock"], 60) for k, tr in res.items()]
+    extra = {}
+    for sym in ["DIA", "IWM", "NVDA", "TSLA", "AAPL", "MSFT", "AMZN", "META", "AMD", "GOOGL"]:
+        try:
+            extra[sym] = ("stock", data.closed_only(data.yahoo(sym, "60d")))
+        except Exception as e:  # noqa: BLE001
+            print(sym, e)
+    lines += ["\n## Weitere US-Werte (60 Tage), je Wert\n", head]
+    for sym, mk in extra.items():
+        one = {sym: mk}
+        for k in ("1 Live (EMA 200)", "8 = 2 + 3 + 6"):
+            p, sk, mkw = V[k]
+            sk = {kk: vv for kk, vv in sk.items() if kk != "hours"}
+            tr = simulate(one, signals(one, p, **sk), **mkw)
+            lines.append(f"| {sym} {k[:1]} " + stats(tr, 60))
     os.makedirs("backtest", exist_ok=True)
     open("backtest/verbesserung.md", "w").write("\n".join(lines) + "\n")
     print("\n".join(lines))
