@@ -2,9 +2,10 @@
 
 - Wirtschaftstermine (Zinsentscheid, Inflation, Arbeitsmarkt ...) aus dem oeffentlichen
   ForexFactory-Kalender: nur USD und hohe Wichtigkeit. Pause 30 Min vorher bis 60 Min nachher (alle Maerkte).
-- Quartalszahlen (Nasdaq-Kalender): keine Signale fuer diese Aktie am Tag der Zahlen und am Tag danach.
+- Quartalszahlen (Twelve Data, nur mit API-Key): keine Signale fuer diese Aktie am Tag der Zahlen und am Tag danach.
 Klappt ein Abruf nicht, laeuft der Bot normal weiter (steht im Log).
 """
+import os
 import time
 from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
@@ -27,10 +28,21 @@ def _macro():
     return out
 
 
-def _earnings(day):
-    d = data._get("https://api.nasdaq.com/api/calendar/earnings", {"date": day.isoformat()}, tries=2)
-    rows = ((d or {}).get("data") or {}).get("rows") or []
-    return sorted({r.get("symbol", "").upper() for r in rows if r.get("symbol")})
+def _earnings(days):
+    """Quartalszahlen ueber die offizielle Twelve-Data-API (braucht TWELVEDATA_API_KEY)."""
+    key = os.environ.get("TWELVEDATA_API_KEY", "").strip()
+    if not key:
+        raise RuntimeError("kein TWELVEDATA_API_KEY, Quartalszahlen-Pause aus")
+    d = data._get("https://api.twelvedata.com/earnings_calendar",
+                  {"start_date": min(days).isoformat(), "end_date": max(days).isoformat(), "apikey": key}, tries=2)
+    if isinstance(d, dict) and d.get("status") == "error":
+        raise RuntimeError(d.get("message"))
+    syms = set()
+    for rows in ((d or {}).get("earnings") or {}).values():
+        for r in rows:
+            if r.get("symbol"):
+                syms.add(r["symbol"].upper())
+    return sorted(syms)
 
 
 def refresh(st):
@@ -45,16 +57,14 @@ def refresh(st):
     except Exception as e:  # noqa: BLE001
         n["errors"].append(f"Wirtschaftskalender: {e}")
         n.setdefault("macro", [])
-    earn = set()
     prev = today - timedelta(days=1)
     while prev.weekday() >= 5:
         prev -= timedelta(days=1)
-    for day in (today, prev):
-        try:
-            earn |= set(_earnings(day))
-        except Exception as e:  # noqa: BLE001
-            n["errors"].append(f"Quartalszahlen {day}: {e}")
-    n["earnings"] = sorted(earn)
+    try:
+        n["earnings"] = _earnings([prev, today])
+    except Exception as e:  # noqa: BLE001
+        n["errors"].append(f"Quartalszahlen: {e}")
+        n["earnings"] = []
     for e in n["errors"]:
         print("News-Pause:", e)
     return n

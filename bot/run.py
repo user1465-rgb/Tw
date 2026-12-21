@@ -135,10 +135,10 @@ def main():
     brake = journal.losses_today(now) >= C.MAX_LOSSES_PER_DAY
     markets = [(n, "crypto", s) for n, s in C.CRYPTO.items()] + [(n, "stock", s) for n, s in C.STOCKS.items()]
     for name, kind, sym in markets:
-        if kind == "stock":
-            ny_wd = datetime.now(timezone.utc).weekday()
-            if ny_wd >= 5 and name not in st["active"]:
-                continue
+        if kind == "stock" and name not in st["active"]:
+            ny = datetime.now(news.NY)
+            if ny.weekday() >= 5 or not (9 * 60 + 30 <= ny.hour * 60 + ny.minute <= 16 * 60 + 15):
+                continue   # Boerse zu: Aktien gar nicht erst abfragen
         try:
             bars = fetch(kind, sym)
         except Exception as e:  # noqa: BLE001

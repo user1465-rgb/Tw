@@ -6,13 +6,19 @@ Keine Anlageberatung.
 
 ## Was der Bot macht
 
-- **Werte:** BTC, ETH, SOL (rund um die Uhr) sowie QQQ (Nasdaq 100) und SPY (S&P 500) während der US-Börsenzeit (15:30–22:00 Uhr Zürich).
+- **Werte:** BTC, ETH, SOL (rund um die Uhr) sowie während der US-Börsenzeit (15:30–22:00 Uhr Zürich)
+  QQQ, SPY, DIA, IWM, NVDA, AMD, META, GOOGL, AMZN, TSLA, MSFT, AAPL.
 - **Kerzen:** 15 Minuten.
 - **Signal:** Nachbau des *Two Pole Oscillator* (BigBeluga). Long, wenn er unter 0 nach oben dreht; Short, wenn er über 0 nach unten dreht.
-  Zusätzlich nur in Trendrichtung: Long nur über der EMA 200, Short nur darunter.
-- **Stop-Loss:** 1.5 × ATR (durchschnittliche Kerzengrösse). **Take-Profit:** 2 × Risiko (Chance/Risiko 1:2).
+  Zusätzlich nur in Trendrichtung: Long nur über der EMA 200 **und** wenn auch der 4-Stunden-Trend (EMA 800) nach oben zeigt, Short umgekehrt.
+- **Stop-Loss:** 2 × ATR (durchschnittliche Kerzengrösse). **Take-Profit:** 2 × Risiko (Chance/Risiko 1:2).
 - **Positionsgrösse:** 1 % Risiko von 10'000 USD = 100 USD, aber höchstens so gross wie das Konto (kein Hebel).
-- **Pro Wert nur ein offener Trade.** Der Bot meldet auch, wenn Ziel, Stop oder die Zeit erreicht ist.
+- **Pro Wert nur ein offener Trade, und höchstens 1 Krypto-Trade gleichzeitig** (BTC, ETH und SOL laufen fast gleich).
+  Der Bot meldet auch, wenn Ziel, Stop oder die Zeit erreicht ist.
+- **Trefferliste:** jeder abgeschlossene Trade steht in `state/trades.csv`. Jeden Sonntag um 18 Uhr kommt ein Wochenbericht.
+- **News-Pause:** keine Signale 30 Min vor bis 60 Min nach wichtigen US-Terminen (Zinsentscheid, Inflation, Arbeitsmarkt).
+  Mit Twelve-Data-Key zusätzlich keine Signale für eine Aktie am Tag ihrer Quartalszahlen und am Tag danach.
+- **Tagesbremse:** nach 3 Verlusten an einem Tag bis zum nächsten Tag keine neuen Signale.
 - **Ruhezeit:** 23:00–07:00 Uhr keine Nachrichten.
 - Einstellungen kannst du in `bot/config.py` ändern.
 
