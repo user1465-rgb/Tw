@@ -10,10 +10,6 @@ permissions:
   contents: write
   actions: write
 
-concurrency:
-  group: signale
-  cancel-in-progress: false
-
 jobs:
   run:
     runs-on: ubuntu-latest

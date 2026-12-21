@@ -11,6 +11,7 @@ import sys
 import time
 import traceback
 import urllib.request
+from datetime import datetime
 
 sys.path.insert(0, os.path.dirname(__file__))
 import config as C  # noqa: E402
@@ -46,7 +47,37 @@ def restart():
         print(f"Neustart fehlgeschlagen: {e}")
 
 
+def already_running():
+    """Laeuft schon ein Dauerlauf (gestartet vor weniger als 5.6 Std.)? Dann beendet sich dieser Lauf still.
+
+    Den Vorgaenger, der uns gerade selbst gestartet hat (aelter als 5.6 Std.), ignorieren wir.
+    """
+    token = os.environ.get("GH_TOKEN")
+    repo = os.environ.get("GITHUB_REPOSITORY")
+    me = os.environ.get("GITHUB_RUN_ID")
+    if not token or not repo:
+        return False
+    req = urllib.request.Request(
+        f"https://api.github.com/repos/{repo}/actions/workflows/signale.yml/runs?status=in_progress&per_page=20",
+        headers={"Authorization": f"Bearer {token}", "Accept": "application/vnd.github+json"})
+    try:
+        runs = json.loads(urllib.request.urlopen(req, timeout=30).read())["workflow_runs"]
+    except Exception as e:  # noqa: BLE001
+        print(f"Pruefung fehlgeschlagen ({e}), laufe trotzdem")
+        return False
+    for r in runs:
+        if str(r["id"]) == me:
+            continue
+        started = datetime.fromisoformat(r["run_started_at"].replace("Z", "+00:00")).timestamp()
+        if time.time() - started < 5.6 * 3600 and int(r["id"]) < int(me or 0):
+            return True
+    return False
+
+
 def main():
+    if already_running():
+        print("Dauerlauf laeuft bereits, nichts zu tun")
+        return
     start = time.time()
     step = C.TIMEFRAME_MIN * 60
     while True:
