@@ -58,7 +58,7 @@ def simulate(markets, sigs, max_crypto=99, be=None):
             continue
         if kind == "crypto" and sum(1 for n, e in busy.items() if e >= t and markets[n][0] == "crypto") >= max_crypto:
             continue
-        bars = markets[name][1]
+        bars = markets[name][1][s["idx"]:s["idx"] + 200]
         res = follow_be(bars, s, kind, be) if be else follow(bars, s, kind)
         if not res:
             continue
