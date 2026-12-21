@@ -39,7 +39,9 @@ def follow(bars, sig, kind, start=None):
     """
     long = sig["side"] == "LONG"
     key = session_key(sig["t"], kind)
-    idx = [i for i, b in enumerate(bars) if b["t"] > sig["t"]]
+    start_t = sig.get("ft", sig["t"])      # ab welcher Kerze verfolgt wird (Ausbruch: Ende der 1-Std.-Kerze)
+    max_h = sig.get("max_h", C.CRYPTO_MAX_HOURS)
+    idx = [i for i, b in enumerate(bars) if b["t"] > start_t]
     for n, i in enumerate(idx, start=1):
         b = bars[i]
         if kind == "stock" and session_key(b["t"], kind) != key:
@@ -51,7 +53,7 @@ def follow(bars, sig, kind, start=None):
             return _res("SL", sig["sl"], sig, b["t"])
         if hit_tp:
             return _res("TP", sig["tp"], sig, b["t"])
-        if kind == "crypto" and n * C.TIMEFRAME_MIN >= C.CRYPTO_MAX_HOURS * 60:
+        if kind == "crypto" and n * C.TIMEFRAME_MIN >= max_h * 60:
             return _res("ZEIT", b["c"], sig, b["t"])
         if kind == "stock":
             ny = datetime.fromtimestamp(b["t"] + gran(), tz=timezone.utc).astimezone(NY)

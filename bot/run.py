@@ -17,6 +17,7 @@ import config as C  # noqa: E402
 import data  # noqa: E402
 import journal  # noqa: E402
 import news  # noqa: E402
+import strategy  # noqa: E402
 from strategy import analyze, fmt_price  # noqa: E402
 from trade import ZH, gran, allowed, follow, position, is_quiet  # noqa: E402
 
@@ -56,13 +57,14 @@ def signal_text(name, kind, s, test=False):
     if test:
         lines.append("🧪 TEST-SIGNAL (nicht handeln, nur Funktionstest)")
     lines += [
-        f"{'🟢 LONG' if long else '🔴 SHORT'}  {name}  ({C.TIMEFRAME_MIN} Min)",
-        f"Kerze bis {local(s['t'] + gran())} Uhr",
+        f"{'🟢 LONG' if long else '🔴 SHORT'}  {name}",
+        f"Strategie: {s.get('strat', 'Two Pole')} ({s.get('tf', C.TIMEFRAME_MIN)} Min-Kerzen)",
+        f"Kerze bis {local(s['t'] + s.get('tf', C.TIMEFRAME_MIN) * 60)} Uhr",
         "",
         f"Einstieg:     {fmt_price(s['entry'])}",
         f"Stop-Loss:    {fmt_price(s['sl'])}  ({pct(s['sl']):+.2f} %)",
         f"Take-Profit:  {fmt_price(s['tp'])}  ({pct(s['tp']):+.2f} %)",
-        f"Chance/Risiko: 1:{C.RR:g}",
+        f"Chance/Risiko: 1:{s.get('rr', C.RR):g}",
         f"Grösse: {qty} {unit} (≈ {fmt_price(pos['notional'])} USD)",
         f"Risiko: {pos['risk_usd']:.0f} USD"
         + (" (Position auf Kontogrösse begrenzt)" if pos["capped"] else f" ({C.RISK_PCT:g} % von {C.ACCOUNT_USD:,} USD)".replace(",", "'")),
@@ -74,14 +76,14 @@ def signal_text(name, kind, s, test=False):
     if kind == "stock":
         lines.append("Spätestens zum US-Börsenschluss (22:00) schliessen.")
     else:
-        lines.append(f"Nach {C.CRYPTO_MAX_HOURS} Std. ohne Ziel/Stop schliessen.")
+        lines.append(f"Nach {s.get('max_h', C.CRYPTO_MAX_HOURS)} Std. ohne Ziel/Stop schliessen.")
     lines.append("Keine Anlageberatung.")
     return "\n".join(lines)
 
 
 def result_text(name, a, res):
     icon = {"TP": "✅ Take-Profit erreicht", "SL": "❌ Stop-Loss erreicht", "ZEIT": "⏱ Zeit abgelaufen, schliessen"}[res["reason"]]
-    return (f"{icon}: {a['side']} {name}\n"
+    return (f"{icon}: {a['side']} {name.split('|')[0]} ({a.get('strat', 'Two Pole')})\n"
             f"Einstieg {fmt_price(a['entry'])} → {fmt_price(res['price'])}  ({res['r']:+.1f} R)")
 
 
@@ -135,6 +137,8 @@ def main():
     brake = journal.losses_today(now) >= C.MAX_LOSSES_PER_DAY
     markets = [(n, "crypto", s) for n, s in C.CRYPTO.items()] + [(n, "stock", s) for n, s in C.STOCKS.items()]
     for name, kind, sym in markets:
+        strats = ["tpo"] + (["bo"] if kind == "crypto" and C.BREAKOUT else [])
+        keys = {"tpo": name, "bo": f"{name}|BO"}
         if kind == "stock" and name not in st["active"]:
             ny = datetime.now(news.NY)
             if ny.weekday() >= 5 or not (9 * 60 + 30 <= ny.hour * 60 + ny.minute <= 16 * 60 + 15):
@@ -148,52 +152,64 @@ def main():
         if len(bars) < 300:
             print(f"{name}: zu wenige Kerzen ({len(bars)})")
             continue
-
-        # 1) offenen Trade verfolgen
-        a = st["active"].get(name)
-        if a:
-            res = follow(bars, a, kind)
-            if res:
-                if not is_quiet(now):
-                    send(result_text(name, a, res))
-                print(f"{name}: Trade beendet {res['reason']} {res['r']:+.2f} R")
-                journal.add(name, kind, a, res)
-                del st["active"][name]
-                if not brake and journal.losses_today(now) >= C.MAX_LOSSES_PER_DAY:
-                    brake = True
+        for strat in strats:
+            key = keys[strat]
+            # 1) offenen Trade verfolgen
+            a = st["active"].get(key)
+            if a:
+                res = follow(bars, a, kind)
+                if res:
                     if not is_quiet(now):
-                        send(f"🛑 Tagesbremse: {C.MAX_LOSSES_PER_DAY} Verluste heute. Bis morgen keine neuen Signale.")
-            else:
-                print(f"{name}: Trade läuft noch")
-                continue
+                        send(result_text(key, a, res))
+                    print(f"{key}: Trade beendet {res['reason']} {res['r']:+.2f} R")
+                    journal.add(name + ("" if strat == "tpo" else " (Ausbruch)"), kind, a, res)
+                    del st["active"][key]
+                    if not brake and journal.losses_today(now) >= C.MAX_LOSSES_PER_DAY:
+                        brake = True
+                        if not is_quiet(now):
+                            send(f"🛑 Tagesbremse: {C.MAX_LOSSES_PER_DAY} Verluste heute. Bis morgen keine neuen Signale.")
+                else:
+                    print(f"{key}: Trade läuft noch")
+                    continue
 
-        # 2) neues Signal auf den letzten beiden geschlossenen Kerzen
-        if brake:
-            print(f"{name}: Tagesbremse aktiv")
-            continue
-        why = news.blocked(st, kind, sym, now)
-        if why:
-            print(f"{name}: News-Pause ({why})")
-            continue
-        if kind == "crypto" and sum(1 for n in st["active"] if n in C.CRYPTO) >= C.MAX_CRYPTO_OPEN:
-            print(f"{name}: schon ein Krypto-Trade offen, kein neues Signal")
-            continue
-        sigs = analyze(bars, kind)
-        for s in sigs[-2:]:
-            if not s:
+            # 2) neues Signal
+            if brake:
+                print(f"{key}: Tagesbremse aktiv")
                 continue
-            key = f"{name}|{s['t']}|{s['side']}"
-            if key in st["sent"] or now - (s["t"] + gran()) > MAX_AGE or not allowed(s, kind):
+            why = news.blocked(st, kind, sym, now)
+            if why:
+                print(f"{key}: News-Pause ({why})")
                 continue
-            if is_quiet(now):
-                continue
-            send(signal_text(name, kind, s))
-            print(f"{name}: Signal {s['side']} gesendet")
-            st["sent"].append(key)
-            st["active"][name] = {k: s[k] for k in ("side", "entry", "sl", "tp", "risk", "t")}
-            break
-        else:
-            print(f"{name}: kein neues Signal")
+            if kind == "crypto":
+                same = [k for k in st["active"] if k.split("|")[0] in C.CRYPTO and k.endswith("|BO") == (strat == "bo")]
+                if len(same) >= C.MAX_CRYPTO_OPEN:
+                    print(f"{key}: schon ein Krypto-Trade dieser Strategie offen")
+                    continue
+            if strat == "tpo":
+                sigs = analyze(bars, kind)[-2:]
+            else:
+                h1 = data.closed_only(data.coinbase(sym, pages=3, gran=3600), gran=3600)
+                sigs = strategy.breakout(h1)[-1:]
+            for sg in sigs:
+                if not sg:
+                    continue
+                tf = sg.get("tf", C.TIMEFRAME_MIN)
+                close_t = sg["t"] + tf * 60
+                dkey = f"{key}|{sg['t']}|{sg['side']}"
+                if dkey in st["sent"] or now - close_t > MAX_AGE or is_quiet(now):
+                    continue
+                if strat == "tpo" and not allowed(sg, kind):
+                    continue
+                send(signal_text(name, kind, sg))
+                print(f"{key}: Signal {sg['side']} gesendet")
+                st["sent"].append(dkey)
+                act = {k: sg[k] for k in ("side", "entry", "sl", "tp", "risk", "t", "rr", "strat")}
+                act["ft"] = close_t - 15 * 60      # Verfolgung ab der naechsten 15-Min-Kerze
+                act["max_h"] = sg.get("max_h", C.CRYPTO_MAX_HOURS)
+                st["active"][key] = act
+                break
+            else:
+                print(f"{key}: kein neues Signal")
 
     save_state(st)
     if errors == len(markets):

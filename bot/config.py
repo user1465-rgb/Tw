@@ -36,7 +36,8 @@ MAX_LEVERAGE = 1.0           # Position hoechstens so gross wie Konto x Hebel
 # Stop-Loss / Take-Profit
 ATR_LEN = 14
 SL_ATR = 2.0                 # Stop-Loss = 2 x ATR vom Einstieg
-RR = 2.0                     # Take-Profit = 2 x Risiko (Chance/Risiko 1:2)
+RR = 2.0                     # Take-Profit Aktien = 2 x Risiko (Chance/Risiko 1:2)
+RR_CRYPTO = 3.0              # Take-Profit Krypto = 3 x Risiko (im Test ueber 2 Jahre besser als 1:2)
 CRYPTO_MAX_HOURS = 8         # Krypto-Trade nach 8 Stunden schliessen, falls weder Ziel noch Stop
 
 # Strategie
@@ -49,6 +50,14 @@ USE_ADX = False              # True = nur handeln, wenn ADX ueber ADX_MIN (wenig
 ADX_LEN = 14
 ADX_MIN = 20.0
 USE_VWAP = False             # True = Long nur ueber VWAP, Short nur darunter
+
+# Zweite Krypto-Strategie: Trend-Ausbruch auf 1-Std.-Kerzen
+BREAKOUT = True
+BO_LOOKBACK = 20             # Schlusskurs ueber dem Hoch (unter dem Tief) der letzten 20 Stunden
+BO_EMA = 200                 # nur in Richtung der EMA 200 (1 Std.)
+BO_SL_ATR = 2.0
+BO_RR = 2.0
+BO_MAX_HOURS = 48
 
 # Ruhezeit (Zeit Zuerich): keine Nachrichten
 QUIET_START_HOUR = 23

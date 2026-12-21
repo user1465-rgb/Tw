@@ -11,7 +11,9 @@ Keine Anlageberatung.
 - **Kerzen:** 15 Minuten.
 - **Signal:** Nachbau des *Two Pole Oscillator* (BigBeluga). Long, wenn er unter 0 nach oben dreht; Short, wenn er über 0 nach unten dreht.
   Zusätzlich nur in Trendrichtung: Long nur über der EMA 200 **und** wenn auch der 4-Stunden-Trend (EMA 800) nach oben zeigt, Short umgekehrt.
-- **Stop-Loss:** 2 × ATR (durchschnittliche Kerzengrösse). **Take-Profit:** 2 × Risiko (Chance/Risiko 1:2).
+- **Zweite Krypto-Strategie „Trend-Ausbruch“ (1-Std.-Kerzen):** Long, wenn der Schlusskurs über dem Hoch der letzten 20 Stunden
+  und über der EMA 200 liegt (Short umgekehrt). Stop 2 × ATR, Ziel 1:2, höchstens 48 Std. halten. Pro Strategie höchstens 1 Krypto-Trade.
+- **Stop-Loss:** 2 × ATR (durchschnittliche Kerzengrösse). **Take-Profit:** Krypto 3 × Risiko (1:3), Aktien 2 × Risiko (1:2).
 - **Positionsgrösse:** 1 % Risiko von 10'000 USD = 100 USD, aber höchstens so gross wie das Konto (kein Hebel).
 - **Pro Wert nur ein offener Trade, und höchstens 1 Krypto-Trade gleichzeitig** (BTC, ETH und SOL laufen fast gleich).
   Der Bot meldet auch, wenn Ziel, Stop oder die Zeit erreicht ist.

@@ -23,7 +23,7 @@ def analyze(bars, kind, p=None):
     """
     p = dict(
         tpo_len=C.TPO_LEN, tpo_min=C.TPO_MIN, ema=C.EMA_TREND, adx_min=C.ADX_MIN,
-        ema_slow=C.EMA_SLOW, use_ema=C.USE_EMA, use_adx=C.USE_ADX, use_vwap=C.USE_VWAP, sl_atr=C.SL_ATR, rr=C.RR,
+        ema_slow=C.EMA_SLOW, use_ema=C.USE_EMA, use_adx=C.USE_ADX, use_vwap=C.USE_VWAP, sl_atr=C.SL_ATR, rr=C.RR_CRYPTO if kind == "crypto" else C.RR,
     ) | (p or {})
     o = [b["o"] for b in bars]
     h = [b["h"] for b in bars]
@@ -84,7 +84,40 @@ def analyze(bars, kind, p=None):
         reasons.append(f"Kurs {vw_txt} dem Tages-VWAP ({fmt_price(vw[i])})")
         reasons.append(f"Stop-Loss {p['sl_atr']:g} x ATR ({fmt_price(at[i])}) vom Einstieg, Ziel {p['rr']:g} x Risiko")
         out[i] = dict(side=side, entry=entry, sl=sl, tp=tgt, risk=risk, idx=i, t=bars[i]["t"],
-                      tpo=tp[i], adx=a[i], atr=at[i], reasons=reasons)
+                      tpo=tp[i], adx=a[i], atr=at[i], reasons=reasons,
+                      rr=p["rr"], strat="Two Pole", tf=C.TIMEFRAME_MIN)
+    return out
+
+
+def breakout(bars, p=None):
+    """Trend-Ausbruch auf 1-Std.-Kerzen (Donchian): Schlusskurs ueber dem Hoch der letzten N Stunden
+    und ueber der EMA 200 -> Long; umgekehrt Short. Nur die letzte Kerze ist relevant fuer den Live-Bot,
+    berechnet wird aber fuer alle (Backtest)."""
+    p = dict(n=C.BO_LOOKBACK, ema=C.BO_EMA, sl_atr=C.BO_SL_ATR, rr=C.BO_RR) | (p or {})
+    h = [b["h"] for b in bars]
+    l = [b["l"] for b in bars]
+    c = [b["c"] for b in bars]
+    e = ind.ema(c, p["ema"])
+    at = ind.atr(h, l, c, C.ATR_LEN)
+    out = [None] * len(bars)
+    for i in range(max(p["n"], p["ema"]), len(bars)):
+        hh = max(h[i - p["n"]:i])
+        ll = min(l[i - p["n"]:i])
+        long = c[i] > hh and c[i] > e[i]
+        short = c[i] < ll and c[i] < e[i]
+        if not (long or short) or at[i] is None:
+            continue
+        risk = p["sl_atr"] * at[i]
+        sg = 1 if long else -1
+        reasons = [
+            f"Schlusskurs {'über dem Hoch' if long else 'unter dem Tief'} der letzten {p['n']} Stunden "
+            f"({fmt_price(hh if long else ll)}) = Ausbruch",
+            f"Kurs {'über' if long else 'unter'} EMA {p['ema']} (1 Std.) = Trend zeigt nach {'oben' if long else 'unten'}",
+            f"Stop-Loss {p['sl_atr']:g} x ATR (1 Std., {fmt_price(at[i])}), Ziel {p['rr']:g} x Risiko",
+        ]
+        out[i] = dict(side="LONG" if long else "SHORT", entry=c[i], sl=c[i] - sg * risk, tp=c[i] + sg * p["rr"] * risk,
+                      risk=risk, idx=i, t=bars[i]["t"], atr=at[i], reasons=reasons, rr=p["rr"],
+                      strat="Trend-Ausbruch", tf=60, max_h=C.BO_MAX_HOURS)
     return out
 
 
