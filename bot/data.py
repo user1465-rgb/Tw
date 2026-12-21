@@ -47,7 +47,14 @@ def coinbase(product, days=None, pages=3, gran=900):
     return [rows[k] for k in sorted(rows)]
 
 
-def twelvedata(symbol, key, size=600):
+_last_td = [0.0]
+
+
+def twelvedata(symbol, key, size=2000):
+    wait = 8.5 - (time.time() - _last_td[0])   # Gratis-Plan: max. 8 Abrufe pro Minute
+    if wait > 0:
+        time.sleep(wait)
+    _last_td[0] = time.time()
     data = _get("https://api.twelvedata.com/time_series", {
         "symbol": symbol, "interval": "15min", "outputsize": size, "timezone": "UTC", "apikey": key,
     })

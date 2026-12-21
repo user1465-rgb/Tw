@@ -9,7 +9,18 @@ CRYPTO = {
 STOCKS = {
     "QQQ (Nasdaq 100)": "QQQ",
     "SPY (S&P 500)": "SPY",
+    "DIA (Dow Jones)": "DIA",
+    "IWM (Russell 2000)": "IWM",
+    "NVDA (Nvidia)": "NVDA",
+    "AMD": "AMD",
+    "META": "META",
+    "GOOGL (Google)": "GOOGL",
+    "AMZN (Amazon)": "AMZN",
+    "TSLA (Tesla)": "TSLA",
+    "MSFT (Microsoft)": "MSFT",
+    "AAPL (Apple)": "AAPL",
 }
+MAX_CRYPTO_OPEN = 1          # BTC/ETH/SOL laufen fast gleich: hoechstens 1 Krypto-Trade gleichzeitig
 
 # Telegram-Chat, an den die Signale gehen (wird genommen, wenn das Secret TELEGRAM_CHAT_ID leer ist)
 TELEGRAM_CHAT_ID = "7875895917"
@@ -23,7 +34,7 @@ MAX_LEVERAGE = 1.0           # Position hoechstens so gross wie Konto x Hebel
 
 # Stop-Loss / Take-Profit
 ATR_LEN = 14
-SL_ATR = 1.5                 # Stop-Loss = 1.5 x ATR vom Einstieg
+SL_ATR = 2.0                 # Stop-Loss = 2 x ATR vom Einstieg
 RR = 2.0                     # Take-Profit = 2 x Risiko (Chance/Risiko 1:2)
 CRYPTO_MAX_HOURS = 8         # Krypto-Trade nach 8 Stunden schliessen, falls weder Ziel noch Stop
 
@@ -32,6 +43,7 @@ TPO_LEN = 20                 # Two Pole Oscillator Glaettung
 TPO_MIN = 0.0                # Signal nur, wenn Oszillator mindestens so weit von 0 entfernt ist
 USE_EMA = True               # Long nur ueber EMA 200, Short nur darunter
 EMA_TREND = 200
+EMA_SLOW = 800               # 4-Stunden-Trend (800 x 15 Min ~ EMA 50 auf 4 Std.), 0 = aus
 USE_ADX = False              # True = nur handeln, wenn ADX ueber ADX_MIN (weniger, nicht bessere Signale im Test)
 ADX_LEN = 14
 ADX_MIN = 20.0

@@ -101,7 +101,7 @@ def save_state(st):
 
 def fetch(kind, sym):
     if kind == "crypto":
-        bars = data.closed_only(data.coinbase(sym, pages=3 * C.TIMEFRAME_MIN // 15))
+        bars = data.closed_only(data.coinbase(sym, pages=6 * C.TIMEFRAME_MIN // 15))
     else:
         bars = data.closed_only(data.stock(sym, "60d"))
     return data.resample(bars, kind, C.TIMEFRAME_MIN)
@@ -151,6 +151,9 @@ def main():
                 continue
 
         # 2) neues Signal auf den letzten beiden geschlossenen Kerzen
+        if kind == "crypto" and sum(1 for n in st["active"] if n in C.CRYPTO) >= C.MAX_CRYPTO_OPEN:
+            print(f"{name}: schon ein Krypto-Trade offen, kein neues Signal")
+            continue
         sigs = analyze(bars, kind)
         for s in sigs[-2:]:
             if not s:

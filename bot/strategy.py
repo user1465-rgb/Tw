@@ -23,7 +23,7 @@ def analyze(bars, kind, p=None):
     """
     p = dict(
         tpo_len=C.TPO_LEN, tpo_min=C.TPO_MIN, ema=C.EMA_TREND, adx_min=C.ADX_MIN,
-        use_ema=C.USE_EMA, use_adx=C.USE_ADX, use_vwap=C.USE_VWAP, sl_atr=C.SL_ATR, rr=C.RR,
+        ema_slow=C.EMA_SLOW, use_ema=C.USE_EMA, use_adx=C.USE_ADX, use_vwap=C.USE_VWAP, sl_atr=C.SL_ATR, rr=C.RR,
     ) | (p or {})
     o = [b["o"] for b in bars]
     h = [b["h"] for b in bars]
@@ -34,6 +34,7 @@ def analyze(bars, kind, p=None):
 
     tp = ind.two_pole_oscillator(c, p["tpo_len"])
     e = ind.ema(c, p["ema"])
+    es = ind.ema(c, p["ema_slow"]) if p["ema_slow"] else None
     a = ind.adx(h, l, c, C.ADX_LEN)
     at = ind.atr(h, l, c, C.ATR_LEN)
     vw = ind.vwap(h, l, c, v, keys)
@@ -55,6 +56,8 @@ def analyze(bars, kind, p=None):
         long = side == "LONG"
         if p["use_ema"] and (c[i] > e[i]) != long:
             continue
+        if es and (c[i] > es[i]) != long:
+            continue
         if p["use_adx"] and a[i] < p["adx_min"]:
             continue
         if p["use_vwap"] and (c[i] > vw[i]) != long:
@@ -73,6 +76,8 @@ def analyze(bars, kind, p=None):
                 f"Kurs {'über' if long else 'unter'} EMA {p['ema']} = "
                 + ("übergeordneter Aufwärtstrend, Rücksetzer wird gekauft" if long
                    else "übergeordneter Abwärtstrend, Erholung wird verkauft"))
+        if es:
+            reasons.append(f"Auch der 4-Stunden-Trend (EMA {p['ema_slow']}) zeigt nach {'oben' if long else 'unten'}")
         if p["use_adx"]:
             reasons.append(f"ADX {a[i]:.0f} (über {p['adx_min']:.0f}) = Markt bewegt sich, keine Seitwärtsphase")
         vw_txt = "über" if c[i] > vw[i] else "unter"
