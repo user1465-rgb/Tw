@@ -21,7 +21,9 @@ Keine Anlageberatung.
 - **News-Pause:** keine Signale 30 Min vor bis 60 Min nach wichtigen US-Terminen (Zinsentscheid, Inflation, Arbeitsmarkt).
   Mit Twelve-Data-Key zusätzlich keine Signale für eine Aktie am Tag ihrer Quartalszahlen und am Tag danach.
 - **Tagesbremse:** nach 3 Verlusten an einem Tag bis zum nächsten Tag keine neuen Signale.
-- **Ruhezeit:** 23:00–07:00 Uhr keine Nachrichten.
+- **21:45 Uhr:** Erinnerung, alle offenen Trades zu schliessen. Der Bot schliesst seine Trades zur gleichen Zeit (Kurs von 21:45, Grund „SCHLUSS“ in der Trefferliste).
+- **22:00 Uhr:** Tageszusammenfassung mit allen heute abgeschlossenen Trades.
+- **Ruhezeit:** 21:45–07:00 Uhr keine neuen Signale.
 - Einstellungen kannst du in `bot/config.py` ändern.
 
 ## Backtest

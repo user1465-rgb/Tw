@@ -59,9 +59,12 @@ BO_SL_ATR = 2.0
 BO_RR = 2.0
 BO_MAX_HOURS = 48
 
-# Ruhezeit (Zeit Zuerich): keine Nachrichten
-QUIET_START_HOUR = 23
+# Ruhezeit (Zeit Zuerich): keine Signale/Nachrichten (ausser Erinnerung und Tageszusammenfassung)
+QUIET_START_HOUR = 21         # ab 21:45 keine neuen Signale (Fabian schliesst um 21:45 alle Trades)
+QUIET_START_MIN = 45
 QUIET_END_HOUR = 7
+CLOSE_ALL = (21, 45)          # Erinnerung + alle offenen Trades schliessen
+DAILY_REPORT = (22, 0)        # Tageszusammenfassung
 TIMEZONE = "Europe/Zurich"
 
 # Geschaetzte Kosten pro Trade (Hin und zurueck), in Prozent vom Preis

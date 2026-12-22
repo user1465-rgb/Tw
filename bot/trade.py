@@ -13,10 +13,13 @@ def gran():
 
 
 def is_quiet(ts):
-    h = datetime.fromtimestamp(ts, tz=timezone.utc).astimezone(ZH).hour
-    if C.QUIET_START_HOUR > C.QUIET_END_HOUR:
-        return h >= C.QUIET_START_HOUR or h < C.QUIET_END_HOUR
-    return C.QUIET_START_HOUR <= h < C.QUIET_END_HOUR
+    z = datetime.fromtimestamp(ts, tz=timezone.utc).astimezone(ZH)
+    m = z.hour * 60 + z.minute
+    start = C.QUIET_START_HOUR * 60 + getattr(C, "QUIET_START_MIN", 0)
+    end = C.QUIET_END_HOUR * 60
+    if start > end:
+        return m >= start or m < end
+    return start <= m < end
 
 
 def allowed(sig, kind):

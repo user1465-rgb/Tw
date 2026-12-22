@@ -82,7 +82,8 @@ def signal_text(name, kind, s, test=False):
 
 
 def result_text(name, a, res):
-    icon = {"TP": "✅ Take-Profit erreicht", "SL": "❌ Stop-Loss erreicht", "ZEIT": "⏱ Zeit abgelaufen, schliessen"}[res["reason"]]
+    icon = {"TP": "✅ Take-Profit erreicht", "SL": "❌ Stop-Loss erreicht", "ZEIT": "⏱ Zeit abgelaufen, schliessen",
+            "SCHLUSS": "🔔 Geschlossen um 21:45"}[res["reason"]]
     return (f"{icon}: {a['side']} {name.split('|')[0]} ({a.get('strat', 'Two Pole')})\n"
             f"Einstieg {fmt_price(a['entry'])} → {fmt_price(res['price'])}  ({res['r']:+.1f} R)")
 
@@ -142,6 +143,10 @@ def main():
         st["last_report"] = week
 
     brake = journal.losses_today(now) >= C.MAX_LOSSES_PER_DAY
+    today = z.strftime("%Y-%m-%d")
+    mins = z.hour * 60 + z.minute
+    closing = mins >= C.CLOSE_ALL[0] * 60 + C.CLOSE_ALL[1] and st.get("closed_day") != today
+    closed_now, not_closed = [], []
     markets = [(n, "crypto", s) for n, s in C.CRYPTO.items()] + [(n, "stock", s) for n, s in C.STOCKS.items()]
     for name, kind, sym in markets:
         strats = ["tpo"] + (["bo"] if kind == "crypto" and C.BREAKOUT else [])
@@ -165,8 +170,13 @@ def main():
             a = st["active"].get(key)
             if a:
                 res = follow(bars, a, kind)
+                if not res and closing:
+                    last = bars[-1]
+                    move = last["c"] - a["entry"] if a["side"] == "LONG" else a["entry"] - last["c"]
+                    res = dict(reason="SCHLUSS", price=last["c"], r=move / a["risk"], t=max(last["t"], now - 900))
+                    closed_now.append((key, a, res))
                 if res:
-                    if not is_quiet(now):
+                    if not is_quiet(now) and res["reason"] != "SCHLUSS":
                         send(result_text(key, a, res))
                     print(f"{key}: Trade beendet {res['reason']} {res['r']:+.2f} R")
                     journal.add(name + ("" if strat == "tpo" else " (Ausbruch)"), kind, a, res)
@@ -217,6 +227,29 @@ def main():
                 break
             else:
                 print(f"{key}: kein neues Signal")
+
+    # 21:45: Erinnerung, alles zu schliessen (der Bot schliesst seine Trades ebenfalls)
+    if closing:
+        if closing and errors:
+            not_closed = [k for k in st["active"]]
+        lines = ["⏰ 21:45: Bitte jetzt alle offenen Trades schliessen."]
+        if closed_now:
+            lines += ["", "Vom Bot geschlossen (aktueller Kurs):"]
+            for key, a, res in closed_now:
+                lines.append(f"• {a['side']} {key.split('|')[0]} ({a.get('strat', 'Two Pole')}): "
+                             f"{fmt_price(a['entry'])} → {fmt_price(res['price'])}  ({res['r']:+.1f} R)")
+        else:
+            lines += ["", "Der Bot hat keine offenen Trades. Falls du selbst noch etwas offen hast: jetzt schliessen."]
+        if not_closed:
+            lines += ["", "Kurs nicht abrufbar, bitte selbst prüfen: " + ", ".join(k.split("|")[0] for k in not_closed)]
+        lines.append("Ab jetzt bis 07:00 keine neuen Signale.")
+        send("\n".join(lines))
+        st["closed_day"] = today
+
+    # 22:00: Tageszusammenfassung
+    if mins >= C.DAILY_REPORT[0] * 60 + C.DAILY_REPORT[1] and st.get("daily_day") != today and st.get("closed_day") == today:
+        send(journal.daily_report(now))
+        st["daily_day"] = today
 
     save_state(st)
     if errors == len(markets):

@@ -11,6 +11,25 @@ PATH = os.path.join(os.path.dirname(__file__), "..", "state", "trades.csv")
 FIELDS = ["signal_zeit", "ende_zeit", "wert", "art", "richtung", "einstieg", "ausstieg", "grund", "r"]
 
 
+WAS = {"TP": "Ziel erreicht", "SL": "Stop-Loss", "ZEIT": "Zeit abgelaufen", "SCHLUSS": "geschlossen um 21:45"}
+
+
+def daily_report(now):
+    day = _z(now).strftime("%Y-%m-%d")
+    tr = sorted([t for t in load() if t["ende_zeit"].startswith(day)], key=lambda x: x["signal_zeit"])
+    if not tr:
+        return "📅 Tageszusammenfassung: Heute wurde kein Trade abgeschlossen."
+    tot = sum(t["r"] for t in tr)
+    wins = sum(1 for t in tr if t["r"] > 0)
+    lines = [f"📅 Tageszusammenfassung {_z(now):%d.%m.%Y}",
+             f"Trades: {len(tr)}, aufgegangen: {wins}, nicht aufgegangen: {len(tr) - wins}",
+             f"Ergebnis: {tot:+.1f} R (≈ {tot * C.ACCOUNT_USD * C.RISK_PCT / 100:+.0f} USD, ohne Gebühren)", ""]
+    for t in tr:
+        icon = "✅" if t["r"] > 0 else ("❌" if t["r"] < 0 else "➖")
+        lines.append(f"{icon} {t['signal_zeit'][11:]} {t['richtung']} {t['wert']}: {WAS.get(t['grund'], t['grund'])}, {t['r']:+.1f} R")
+    return "\n".join(lines)
+
+
 def _z(ts):
     return datetime.fromtimestamp(ts, tz=timezone.utc).astimezone(ZH)
 
@@ -77,6 +96,6 @@ def weekly_report(now, days=7):
     for t in sorted(tr, key=lambda x: x["signal_zeit"]):
         d = datetime.strptime(t["signal_zeit"], "%Y-%m-%d %H:%M")
         icon = "✅" if t["r"] > 0 else ("❌" if t["r"] < 0 else "➖")
-        was = {"TP": "Ziel erreicht", "SL": "Stop-Loss", "ZEIT": "Zeit abgelaufen"}.get(t["grund"], t["grund"])
+        was = WAS.get(t["grund"], t["grund"])
         lines.append(f"{icon} {tage[d.weekday()]} {d:%d.%m. %H:%M} {t['richtung']} {t['wert']}: {was}, {t['r']:+.1f} R")
     return "\n".join(lines)
