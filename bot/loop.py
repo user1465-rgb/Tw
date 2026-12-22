@@ -74,13 +74,23 @@ def already_running():
     return False
 
 
+def _tree(ref):
+    return subprocess.run(["git", "rev-parse", f"{ref}:bot"], capture_output=True, text=True).stdout.strip()
+
+
+START_TREE = _tree("HEAD")   # Stand des Codes, mit dem dieser Lauf gestartet ist
+
+
 def code_changed():
-    """Wurde der Bot-Code auf main geaendert? Dann neu starten, damit er sofort gilt."""
+    """Wurde der Bot-Code auf main geaendert? Dann neu starten, damit er sofort gilt.
+
+    Verglichen wird mit dem Stand beim Start (nicht mit HEAD: ein git pull beim Speichern
+    des Zustands holt neuen Code ins Verzeichnis, Python laeuft aber noch mit dem alten).
+    """
     if subprocess.run(["git", "fetch", "-q", "origin", "main"]).returncode != 0:
         return False
-    a = subprocess.run(["git", "rev-parse", "HEAD:bot"], capture_output=True, text=True).stdout.strip()
-    b = subprocess.run(["git", "rev-parse", "FETCH_HEAD:bot"], capture_output=True, text=True).stdout.strip()
-    return bool(a and b and a != b)
+    b = _tree("FETCH_HEAD")
+    return bool(START_TREE and b and START_TREE != b)
 
 
 def main():
