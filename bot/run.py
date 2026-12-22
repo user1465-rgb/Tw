@@ -131,7 +131,14 @@ def main():
     z = datetime.fromtimestamp(now, tz=timezone.utc).astimezone(ZH)
     week = z.strftime("%G-W%V")
     if z.weekday() == 6 and z.hour >= 18 and st.get("last_report") != week:
-        send(journal.weekly_report(now))
+        part = ""
+        for line in journal.weekly_report(now).split("\n"):   # Telegram erlaubt max. 4096 Zeichen pro Nachricht
+            if len(part) + len(line) > 3500:
+                send(part)
+                part = ""
+            part += line + "\n"
+        if part.strip():
+            send(part)
         st["last_report"] = week
 
     brake = journal.losses_today(now) >= C.MAX_LOSSES_PER_DAY

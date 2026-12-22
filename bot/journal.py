@@ -57,4 +57,12 @@ def weekly_report(now, days=7):
         lines.append(f"• {k}: {len(v)} Trades, {sum(v):+.1f} R")
     lines.append("")
     lines.append(f"Seit Start: {len(alltime)} Trades, {sum(t['r'] for t in alltime):+.1f} R")
+    lines.append("")
+    lines.append("Alle Trades der Woche:")
+    tage = ["Mo", "Di", "Mi", "Do", "Fr", "Sa", "So"]
+    for t in sorted(tr, key=lambda x: x["signal_zeit"]):
+        d = datetime.strptime(t["signal_zeit"], "%Y-%m-%d %H:%M")
+        icon = "✅" if t["r"] > 0 else ("❌" if t["r"] < 0 else "➖")
+        was = {"TP": "Ziel erreicht", "SL": "Stop-Loss", "ZEIT": "Zeit abgelaufen"}.get(t["grund"], t["grund"])
+        lines.append(f"{icon} {tage[d.weekday()]} {d:%d.%m. %H:%M} {t['richtung']} {t['wert']}: {was}, {t['r']:+.1f} R")
     return "\n".join(lines)
