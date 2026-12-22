@@ -55,6 +55,20 @@ def weekly_report(now, days=7):
              "Je Wert:"]
     for k, v in sorted(per.items(), key=lambda x: -sum(x[1])):
         lines.append(f"• {k}: {len(v)} Trades, {sum(v):+.1f} R")
+    try:
+        import data
+        d = data._get("https://query1.finance.yahoo.com/v8/finance/chart/SPY", {"interval": "1d", "range": "1mo"}, tries=2)
+        res = d["chart"]["result"][0]
+        ts, cl = res["timestamp"], res["indicators"]["quote"][0]["close"]
+        start = max(i for i, t in enumerate(ts) if t <= now - days * 86400)
+        spy = cl[-1] / cl[start] - 1
+        bot_usd = tot * C.ACCOUNT_USD * C.RISK_PCT / 100
+        lines.append("")
+        lines.append(f"Zum Vergleich: {C.ACCOUNT_USD:,} USD einfach im S&P-500-ETF (SPY) gehalten: "
+                     f"{spy * C.ACCOUNT_USD:+.0f} USD ({spy * 100:+.1f} %). Bot: {bot_usd:+.0f} USD."
+                     .replace(",", "'"))
+    except Exception as e:  # noqa: BLE001
+        print("SPY-Vergleich nicht moeglich:", e)
     lines.append("")
     lines.append(f"Seit Start: {len(alltime)} Trades, {sum(t['r'] for t in alltime):+.1f} R")
     lines.append("")
