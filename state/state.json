@@ -1,5 +1,17 @@
 {
  "active": {
+  "AAPL (Apple)": {
+   "entry": 343.1400146484375,
+   "ft": 1797950700,
+   "max_h": 8,
+   "risk": 2.011193047168284,
+   "rr": 2.0,
+   "side": "LONG",
+   "sl": 341.12882160126924,
+   "strat": "Two Pole",
+   "t": 1797950700,
+   "tp": 347.1624007427741
+  },
   "BTC/USD": {
    "entry": 45150.03,
    "ft": 1797946200,
@@ -49,6 +61,7 @@
   "SOL/USD|1797879600|SHORT",
   "ETH/USD|1797885900|SHORT",
   "ETH/USD|BO|1797919200|SHORT",
-  "BTC/USD|1797946200|SHORT"
+  "BTC/USD|1797946200|SHORT",
+  "AAPL (Apple)|1797950700|LONG"
  ]
 }
