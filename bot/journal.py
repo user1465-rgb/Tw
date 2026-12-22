@@ -8,7 +8,7 @@ import config as C
 from trade import ZH
 
 PATH = os.path.join(os.path.dirname(__file__), "..", "state", "trades.csv")
-FIELDS = ["signal_zeit", "ende_zeit", "wert", "art", "richtung", "einstieg", "ausstieg", "grund", "r"]
+FIELDS = ["signal_zeit", "ende_zeit", "wert", "art", "richtung", "einstieg", "ausstieg", "grund", "r", "orderflow"]
 
 
 WAS = {"TP": "Ziel erreicht", "SL": "Stop-Loss", "ZEIT": "Zeit abgelaufen", "SCHLUSS": "geschlossen um 21:45"}
@@ -34,7 +34,23 @@ def _z(ts):
     return datetime.fromtimestamp(ts, tz=timezone.utc).astimezone(ZH)
 
 
+def _migrate():
+    """Alte Trefferliste ohne Spalte 'orderflow' auf das neue Format bringen."""
+    if not os.path.exists(PATH):
+        return
+    with open(PATH, newline="") as f:
+        rows = list(csv.reader(f))
+    if not rows or rows[0] == FIELDS:
+        return
+    with open(PATH, "w", newline="") as f:
+        w = csv.writer(f)
+        w.writerow(FIELDS)
+        for r in rows[1:]:
+            w.writerow(r + [""] * (len(FIELDS) - len(r)))
+
+
 def add(name, kind, a, res):
+    _migrate()
     new = not os.path.exists(PATH)
     with open(PATH, "a", newline="") as f:
         w = csv.writer(f)
@@ -42,7 +58,7 @@ def add(name, kind, a, res):
             w.writerow(FIELDS)
         w.writerow([_z(a.get("ft", a["t"]) + C.TIMEFRAME_MIN * 60).strftime("%Y-%m-%d %H:%M"),
                     _z(res["t"] + C.TIMEFRAME_MIN * 60).strftime("%Y-%m-%d %H:%M"),
-                    name, kind, a["side"], f"{a['entry']:.6g}", f"{res['price']:.6g}", res["reason"], f"{res['r']:.2f}"])
+                    name, kind, a["side"], f"{a['entry']:.6g}", f"{res['price']:.6g}", res["reason"], f"{res['r']:.2f}", a.get("of", "")])
 
 
 def load():

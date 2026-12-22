@@ -17,6 +17,7 @@ import config as C  # noqa: E402
 import data  # noqa: E402
 import journal  # noqa: E402
 import news  # noqa: E402
+import orderflow  # noqa: E402
 import strategy  # noqa: E402
 from strategy import analyze, fmt_price  # noqa: E402
 from trade import ZH, gran, allowed, follow, position, is_quiet  # noqa: E402
@@ -47,7 +48,7 @@ def local(ts):
     return datetime.fromtimestamp(ts, tz=timezone.utc).astimezone(ZH).strftime("%d.%m. %H:%M")
 
 
-def signal_text(name, kind, s, test=False):
+def signal_text(name, kind, s, test=False, of=None):
     pos = position(s)
     long = s["side"] == "LONG"
     pct = lambda x: (x / s["entry"] - 1) * 100  # noqa: E731
@@ -73,6 +74,9 @@ def signal_text(name, kind, s, test=False):
     ]
     lines += [f"• {r}" for r in s["reasons"]]
     lines.append("")
+    if kind == "crypto":
+        lines += orderflow.lines(of, s["side"])
+        lines.append("")
     if kind == "stock":
         lines.append("Spätestens zum US-Börsenschluss (22:00) schliessen.")
     else:
@@ -120,7 +124,7 @@ def main():
         s = next((x for x in reversed(sigs) if x), None)
         if s is None:
             raise SystemExit("Kein Beispiel-Signal gefunden")
-        send(signal_text("BTC/USD", "crypto", s, test=True))
+        send(signal_text("BTC/USD", "crypto", s, test=True, of=orderflow.fetch("BTC-USD")))
         print("Test-Signal gesendet")
         return
 
@@ -217,12 +221,15 @@ def main():
                     continue
                 if strat == "tpo" and not allowed(sg, kind):
                     continue
-                send(signal_text(name, kind, sg))
+                of = orderflow.fetch(sym) if kind == "crypto" else None
+                send(signal_text(name, kind, sg, of=of))
                 print(f"{key}: Signal {sg['side']} gesendet")
                 st["sent"].append(dkey)
                 act = {k: sg[k] for k in ("side", "entry", "sl", "tp", "risk", "t", "rr", "strat")}
                 act["ft"] = close_t - 15 * 60      # Verfolgung ab der naechsten 15-Min-Kerze
                 act["max_h"] = sg.get("max_h", C.CRYPTO_MAX_HOURS)
+                if kind == "crypto":
+                    act["of"] = orderflow.short(of, sg["side"])
                 st["active"][key] = act
                 break
             else:

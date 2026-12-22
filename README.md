@@ -68,3 +68,12 @@ Ohne Key holt der Bot die QQQ/SPY-Kurse von Yahoo. Mit Key (stabiler): auf twelv
 ## Kosten / GitHub-Minuten
 Bei einem privaten Repo hat GitHub 2'000 Gratis-Minuten pro Monat. Der Bot braucht ca. 1'950. Werden sie knapp,
 hält GitHub die Läufe bis Monatsende einfach an (es kostet nichts, solange du kein Zahlungslimit eingerichtet hast).
+
+## Orderflow (nur Krypto, nur zur Info)
+
+Jedes Krypto-Signal zeigt zusätzlich den Orderflow von Kraken Futures:
+- Kaufdruck der letzten 1 und 4 Stunden (überwiegen Käufer oder Verkäufer?)
+- Veränderung der offenen Positionen (kommt neues Geld rein?)
+- Long/Short-Verhältnis der Trader
+
+Der Bot filtert damit **nicht**: Im Backtest über 2 Jahre (nach Gebühren) hat kein Orderflow-Filter die Signale in beiden Testzeiträumen verbessert. Die Werte werden pro Trade in `state/trades.csv` (Spalte `orderflow`) gespeichert, damit man später mit echten Trades nachprüfen kann, ob es doch hilft. Ist Kraken nicht erreichbar, kommen die Signale trotzdem.
