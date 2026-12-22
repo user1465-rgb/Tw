@@ -1,5 +1,17 @@
 {
  "active": {
+  "BTC/USD": {
+   "entry": 45150.03,
+   "ft": 1797946200,
+   "max_h": 8,
+   "risk": 352.27294278326883,
+   "rr": 3.0,
+   "side": "SHORT",
+   "sl": 45502.302942783266,
+   "strat": "Two Pole",
+   "t": 1797946200,
+   "tp": 44093.21117165019
+  },
   "ETH/USD|BO": {
    "entry": 1453.73,
    "ft": 1797921900,
@@ -36,6 +48,7 @@
   "QQQ (Nasdaq 100)|1797878700|LONG",
   "SOL/USD|1797879600|SHORT",
   "ETH/USD|1797885900|SHORT",
-  "ETH/USD|BO|1797919200|SHORT"
+  "ETH/USD|BO|1797919200|SHORT",
+  "BTC/USD|1797946200|SHORT"
  ]
 }
