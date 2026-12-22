@@ -1,2 +1,3 @@
 signal_zeit,ende_zeit,wert,art,richtung,einstieg,ausstieg,grund,r
 2026-12-22 14:45,2026-12-22 16:15,BTC/USD,crypto,SHORT,45150,45502.3,SL,-1.00
+2026-12-22 16:00,2026-12-22 17:30,AAPL (Apple),stock,LONG,343.14,341.129,SL,-1.00
