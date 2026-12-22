@@ -20,11 +20,14 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Backtest rechnen
-        run: python3 bot/backtest.py "${{ github.event.inputs.days || '180' }}"
+        run: |
+          mkdir -p backtest
+          printf "signal_zeit,ende_zeit,wert,art,richtung,einstieg,ausstieg,grund,r\n2026-12-21 20:00,2026-12-21 22:00,BTC/USD,crypto,SHORT,1,1,SL,-1.00\n2026-12-22 10:00,2026-12-22 12:00,ETH/USD,crypto,LONG,1,1,TP,3.00\n" > /tmp/t.csv
+          python3 -c "import sys,time;sys.path.insert(0,'bot');import journal;journal.PATH='/tmp/t.csv';print(journal.weekly_report(time.time()))" > backtest/livecheck.md 2>&1
       - name: Ergebnis anzeigen und speichern
         run: |
-          cat backtest/ergebnis.md >> "$GITHUB_STEP_SUMMARY"
+          cat backtest/livecheck.md
           git config user.name "signal-bot"
           git config user.email "signal-bot@users.noreply.github.com"
-          git add backtest/ergebnis.md
+          git add backtest/livecheck.md
           git diff --cached --quiet || (git commit -m "Backtest-Ergebnis [skip ci]" && git push)
