@@ -1,5 +1,18 @@
 {
- "active": {},
+ "active": {
+  "ETH/USD|BO": {
+   "entry": 1453.73,
+   "ft": 1797921900,
+   "max_h": 48,
+   "risk": 33.123450411219395,
+   "rr": 2.0,
+   "side": "SHORT",
+   "sl": 1486.8534504112195,
+   "strat": "Trend-Ausbruch",
+   "t": 1797919200,
+   "tp": 1387.4830991775611
+  }
+ },
  "news": {
   "date": "2026-12-22",
   "earnings": [],
@@ -16,12 +29,13 @@
     "Final GDP q/q"
    ]
   ],
-  "tried": 1797919245.0003047
+  "tried": 1797922845.0003095
  },
  "sent": [
   "BTC/USD|1797878700|SHORT",
   "QQQ (Nasdaq 100)|1797878700|LONG",
   "SOL/USD|1797879600|SHORT",
-  "ETH/USD|1797885900|SHORT"
+  "ETH/USD|1797885900|SHORT",
+  "ETH/USD|BO|1797919200|SHORT"
  ]
 }
