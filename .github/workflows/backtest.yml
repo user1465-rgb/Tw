@@ -20,7 +20,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Backtest rechnen
-        run: python3 bot/ofprobe.py
+        run: python3 bot/oftest.py
       - name: Ergebnis anzeigen und speichern
         run: |
           ls data
