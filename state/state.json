@@ -1,19 +1,5 @@
 {
- "active": {
-  "ETH/USD": {
-   "entry": 1524.02,
-   "ft": 1798006500,
-   "max_h": 8,
-   "of": "dagegen; Druck1h -40%; Druck4h -18%; OI4h -2.2%; LS 0.72",
-   "risk": 16.500782168280928,
-   "rr": 3.0,
-   "side": "LONG",
-   "sl": 1507.519217831719,
-   "strat": "Two Pole",
-   "t": 1798006500,
-   "tp": 1573.5223465048427
-  }
- },
+ "active": {},
  "closed_day": "2026-12-22",
  "daily_day": "2026-12-22",
  "news": {
@@ -32,7 +18,7 @@
     "Final GDP q/q"
    ]
   ],
-  "tried": 1798029945.0003366
+  "tried": 1798033545.0003898
  },
  "sent": [
   "BTC/USD|1797878700|SHORT",

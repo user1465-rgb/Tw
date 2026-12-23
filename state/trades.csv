@@ -8,3 +8,4 @@ signal_zeit,ende_zeit,wert,art,richtung,einstieg,ausstieg,grund,r,orderflow
 2026-12-22 17:15,2026-12-22 21:45,META,stock,LONG,731.2,732.3,SCHLUSS,0.17,
 2026-12-22 19:30,2026-12-22 21:45,GOOGL (Google),stock,LONG,288.88,289.61,SCHLUSS,0.36,
 2026-12-22 19:00,2026-12-22 21:45,TSLA (Tesla),stock,LONG,389.05,392.45,SCHLUSS,0.87,
+2026-12-23 07:30,2026-12-23 14:45,ETH/USD,crypto,LONG,1524.02,1507.52,SL,-1.00,dagegen; Druck1h -40%; Druck4h -18%; OI4h -2.2%; LS 0.72
