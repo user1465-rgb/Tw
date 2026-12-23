@@ -1,5 +1,19 @@
 {
- "active": {},
+ "active": {
+  "ETH/USD": {
+   "entry": 1524.02,
+   "ft": 1798006500,
+   "max_h": 8,
+   "of": "dagegen; Druck1h -40%; Druck4h -18%; OI4h -2.2%; LS 0.72",
+   "risk": 16.500782168280928,
+   "rr": 3.0,
+   "side": "LONG",
+   "sl": 1507.519217831719,
+   "strat": "Two Pole",
+   "t": 1798006500,
+   "tp": 1573.5223465048427
+  }
+ },
  "closed_day": "2026-12-22",
  "daily_day": "2026-12-22",
  "news": {
@@ -33,6 +47,7 @@
   "TSLA (Tesla)|1797961500|LONG",
   "GOOGL (Google)|1797963300|LONG",
   "QQQ (Nasdaq 100)|1797964200|LONG",
-  "SPY (S&P 500)|1797964200|LONG"
+  "SPY (S&P 500)|1797964200|LONG",
+  "ETH/USD|1798006500|LONG"
  ]
 }
