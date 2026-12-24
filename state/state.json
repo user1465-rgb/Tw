@@ -3,7 +3,7 @@
  "closed_day": "2026-12-23",
  "daily_day": "2026-12-23",
  "news": {
-  "date": "2026-12-23",
+  "date": "2026-12-24",
   "earnings": [],
   "errors": [
    "Quartalszahlen: kein TWELVEDATA_API_KEY, Quartalszahlen-Pause aus"
@@ -18,7 +18,7 @@
     "Final GDP q/q"
    ]
   ],
-  "tried": 1798083945.0003197
+  "tried": 1798088445.0002456
  },
  "sent": [
   "BTC/USD|1797878700|SHORT",
