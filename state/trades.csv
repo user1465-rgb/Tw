@@ -12,3 +12,4 @@ signal_zeit,ende_zeit,wert,art,richtung,einstieg,ausstieg,grund,r,orderflow
 2026-12-23 18:30,2026-12-23 21:45,ETH/USD,crypto,LONG,1506.43,1521.06,SCHLUSS,0.95,gemischt; Druck1h -35%; Druck4h +19%; OI4h +5.4%; LS 0.72
 2026-12-23 19:45,2026-12-23 21:45,META,stock,LONG,729.585,729.58,SCHLUSS,-0.00,
 2026-12-23 20:00,2026-12-23 21:45,AMZN (Amazon),stock,LONG,272.335,272.555,SCHLUSS,0.18,
+2026-12-24 07:15,2026-12-24 15:15,ETH/USD,crypto,LONG,1544.43,1570.12,ZEIT,2.07,neutral; Druck1h +1%; Druck4h +0%; OI4h -3.3%; LS 0.73
