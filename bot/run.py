@@ -149,7 +149,12 @@ def main():
     brake = journal.losses_today(now) >= C.MAX_LOSSES_PER_DAY
     today = z.strftime("%Y-%m-%d")
     mins = z.hour * 60 + z.minute
-    closing = mins >= C.CLOSE_ALL[0] * 60 + C.CLOSE_ALL[1] and st.get("closed_day") != today
+    closing = bool(C.CLOSE_ALL) and mins >= C.CLOSE_ALL[0] * 60 + C.CLOSE_ALL[1] and st.get("closed_day") != today
+    quiet = is_quiet(now)
+    night = st.setdefault("night", [])     # Meldungen aus der Nachtruhe, werden um 07:00 gesammelt geschickt
+    if night and not quiet:
+        send("🌙 Über Nacht passiert:\n\n" + "\n\n".join(night))
+        night.clear()
     closed_now, not_closed = [], []
     markets = [(n, "crypto", s) for n, s in C.CRYPTO.items()] + [(n, "stock", s) for n, s in C.STOCKS.items()]
     for name, kind, sym in markets:
@@ -180,14 +185,17 @@ def main():
                     res = dict(reason="SCHLUSS", price=last["c"], r=move / a["risk"], t=max(last["t"], now - 900))
                     closed_now.append((key, a, res))
                 if res:
-                    if not is_quiet(now) and res["reason"] != "SCHLUSS":
-                        send(result_text(key, a, res))
+                    if res["reason"] != "SCHLUSS":
+                        if quiet:
+                            night.append(result_text(key, a, res))
+                        else:
+                            send(result_text(key, a, res))
                     print(f"{key}: Trade beendet {res['reason']} {res['r']:+.2f} R")
                     journal.add(name + ("" if strat == "tpo" else " (Ausbruch)"), kind, a, res)
                     del st["active"][key]
                     if not brake and journal.losses_today(now) >= C.MAX_LOSSES_PER_DAY:
                         brake = True
-                        if not is_quiet(now):
+                        if not quiet:
                             send(f"🛑 Tagesbremse: {C.MAX_LOSSES_PER_DAY} Verluste heute. Bis morgen keine neuen Signale.")
                 else:
                     print(f"{key}: Trade läuft noch")
@@ -254,8 +262,17 @@ def main():
         st["closed_day"] = today
 
     # 22:00: Tageszusammenfassung
-    if mins >= C.DAILY_REPORT[0] * 60 + C.DAILY_REPORT[1] and st.get("daily_day") != today and st.get("closed_day") == today:
-        send(journal.daily_report(now))
+    if mins >= C.DAILY_REPORT[0] * 60 + C.DAILY_REPORT[1] and st.get("daily_day") != today \
+            and (not C.CLOSE_ALL or st.get("closed_day") == today):
+        txt = journal.daily_report(now)
+        if st["active"]:
+            txt += "\n\nNoch offen (laufen über Nacht weiter, Meldung bei Ziel/Stop):"
+            for key, a in st["active"].items():
+                txt += (f"\n• {a['side']} {key.split('|')[0]} ({a.get('strat', 'Two Pole')}): Einstieg {fmt_price(a['entry'])}, "
+                        f"SL {fmt_price(a['sl'])}, TP {fmt_price(a['tp'])}")
+        else:
+            txt += "\n\nKeine offenen Trades."
+        send(txt)
         st["daily_day"] = today
 
     save_state(st)

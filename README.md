@@ -6,14 +6,14 @@ Keine Anlageberatung.
 
 ## Was der Bot macht
 
-- **Werte:** BTC, ETH, SOL (rund um die Uhr) sowie während der US-Börsenzeit (15:30–22:00 Uhr Zürich)
-  QQQ, SPY, DIA, IWM, NVDA, AMD, META, GOOGL, AMZN, TSLA, MSFT, AAPL.
+- **Werte:** nur BTC, ETH, SOL – rund um die Uhr handelbar (US-Aktien seit 24.12.2026 ausgeschaltet,
+  wieder einschaltbar in `bot/config.py` unter `STOCKS`).
 - **Kerzen:** 15 Minuten.
 - **Signal:** Nachbau des *Two Pole Oscillator* (BigBeluga). Long, wenn er unter 0 nach oben dreht; Short, wenn er über 0 nach unten dreht.
   Zusätzlich nur in Trendrichtung: Long nur über der EMA 200 **und** wenn auch der 4-Stunden-Trend (EMA 800) nach oben zeigt, Short umgekehrt.
 - **Zweite Krypto-Strategie „Trend-Ausbruch“ (1-Std.-Kerzen):** Long, wenn der Schlusskurs über dem Hoch der letzten 20 Stunden
   und über der EMA 200 liegt (Short umgekehrt). Stop 2 × ATR, Ziel 1:2, höchstens 48 Std. halten. Pro Strategie höchstens 1 Krypto-Trade.
-- **Stop-Loss:** 2 × ATR (durchschnittliche Kerzengrösse). **Take-Profit:** Krypto 3 × Risiko (1:3), Aktien 2 × Risiko (1:2).
+- **Stop-Loss:** 2 × ATR (durchschnittliche Kerzengrösse). **Take-Profit:** Two Pole 3 × Risiko (1:3, höchstens 24 Std.), Trend-Ausbruch 2 × Risiko (1:2, höchstens 48 Std.).
 - **Positionsgrösse:** 1 % Risiko von 10'000 USD = 100 USD, aber höchstens so gross wie das Konto (kein Hebel).
 - **Pro Wert nur ein offener Trade, und höchstens 1 Krypto-Trade gleichzeitig** (BTC, ETH und SOL laufen fast gleich).
   Der Bot meldet auch, wenn Ziel, Stop oder die Zeit erreicht ist.
@@ -21,9 +21,9 @@ Keine Anlageberatung.
 - **News-Pause:** keine Signale 30 Min vor bis 60 Min nach wichtigen US-Terminen (Zinsentscheid, Inflation, Arbeitsmarkt).
   Mit Twelve-Data-Key zusätzlich keine Signale für eine Aktie am Tag ihrer Quartalszahlen und am Tag danach.
 - **Tagesbremse:** nach 3 Verlusten an einem Tag bis zum nächsten Tag keine neuen Signale.
-- **21:45 Uhr:** Erinnerung, alle offenen Trades zu schliessen. Der Bot schliesst seine Trades zur gleichen Zeit (Kurs von 21:45, Grund „SCHLUSS“ in der Trefferliste).
-- **22:00 Uhr:** Tageszusammenfassung mit allen heute abgeschlossenen Trades.
-- **Ruhezeit:** 21:45–07:00 Uhr keine neuen Signale.
+- **Kein Zwangsschluss mehr:** Trades laufen auch über Nacht weiter, bis Ziel, Stop-Loss oder die maximale Haltedauer erreicht ist.
+- **22:00 Uhr:** Tageszusammenfassung mit allen heute abgeschlossenen Trades und den noch offenen Trades.
+- **Ruhezeit:** 21:45–07:00 Uhr keine neuen Signale. Was nachts passiert (Ziel/Stop erreicht), kommt am Morgen ab 07:00 gesammelt.
 - Einstellungen kannst du in `bot/config.py` ändern.
 
 ## Backtest

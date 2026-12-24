@@ -6,20 +6,9 @@ CRYPTO = {
     "ETH/USD": "ETH-USD",
     "SOL/USD": "SOL-USD",
 }
-STOCKS = {
-    "QQQ (Nasdaq 100)": "QQQ",
-    "SPY (S&P 500)": "SPY",
-    "DIA (Dow Jones)": "DIA",
-    "IWM (Russell 2000)": "IWM",
-    "NVDA (Nvidia)": "NVDA",
-    "AMD": "AMD",
-    "META": "META",
-    "GOOGL (Google)": "GOOGL",
-    "AMZN (Amazon)": "AMZN",
-    "TSLA (Tesla)": "TSLA",
-    "MSFT (Microsoft)": "MSFT",
-    "AAPL (Apple)": "AAPL",
-}
+# US-Aktien sind seit 2026-12-24 ausgeschaltet (Wunsch: nur 24/7 handelbare Maerkte).
+# Zum Wiedereinschalten Werte eintragen, z. B. "QQQ (Nasdaq 100)": "QQQ", "SPY (S&P 500)": "SPY".
+STOCKS = {}
 MAX_LOSSES_PER_DAY = 3       # Tagesbremse: nach so vielen Verlusten heute keine neuen Signale
 MAX_CRYPTO_OPEN = 1          # BTC/ETH/SOL laufen fast gleich: hoechstens 1 Krypto-Trade gleichzeitig
 
@@ -38,7 +27,7 @@ ATR_LEN = 14
 SL_ATR = 2.0                 # Stop-Loss = 2 x ATR vom Einstieg
 RR = 2.0                     # Take-Profit Aktien = 2 x Risiko (Chance/Risiko 1:2)
 RR_CRYPTO = 3.0              # Take-Profit Krypto = 3 x Risiko (im Test ueber 2 Jahre besser als 1:2)
-CRYPTO_MAX_HOURS = 8         # Krypto-Trade nach 8 Stunden schliessen, falls weder Ziel noch Stop
+CRYPTO_MAX_HOURS = 24         # Krypto-Trade nach 8 Stunden schliessen, falls weder Ziel noch Stop
 
 # Strategie
 TPO_LEN = 20                 # Two Pole Oscillator Glaettung
@@ -60,10 +49,10 @@ BO_RR = 2.0
 BO_MAX_HOURS = 48
 
 # Ruhezeit (Zeit Zuerich): keine Signale/Nachrichten (ausser Erinnerung und Tageszusammenfassung)
-QUIET_START_HOUR = 21         # ab 21:45 keine neuen Signale (Fabian schliesst um 21:45 alle Trades)
+QUIET_START_HOUR = 21         # ab 21:45 bis 07:00 keine neuen Signale (offene Trades laufen weiter)
 QUIET_START_MIN = 45
 QUIET_END_HOUR = 7
-CLOSE_ALL = (21, 45)          # Erinnerung + alle offenen Trades schliessen
+CLOSE_ALL = None              # frueher (21, 45): Erinnerung + alles schliessen; bei Krypto nicht mehr noetig
 DAILY_REPORT = (22, 0)        # Tageszusammenfassung
 TIMEZONE = "Europe/Zurich"
 
