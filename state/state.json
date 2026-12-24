@@ -1,5 +1,18 @@
 {
  "active": {
+  "BTC/USD": {
+   "entry": 49311.14,
+   "ft": 1798126200,
+   "max_h": 8,
+   "of": "dagegen; Druck1h -4%; Druck4h -7%; OI4h +0.8%; LS 0.72",
+   "risk": 642.554195914827,
+   "rr": 3.0,
+   "side": "LONG",
+   "sl": 48668.585804085174,
+   "strat": "Two Pole",
+   "t": 1798126200,
+   "tp": 51238.80258774448
+  },
   "BTC/USD|BO": {
    "entry": 49007.96,
    "ft": 1798123500,
@@ -54,6 +67,7 @@
   "AMZN (Amazon)|1798051500|LONG",
   "BTC/USD|BO|1798088400|LONG",
   "ETH/USD|1798092000|LONG",
-  "BTC/USD|BO|1798120800|LONG"
+  "BTC/USD|BO|1798120800|LONG",
+  "BTC/USD|1798126200|LONG"
  ]
 }
