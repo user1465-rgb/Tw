@@ -1,7 +1,7 @@
 {
  "active": {},
  "closed_day": "2026-12-24",
- "daily_day": "2026-12-23",
+ "daily_day": "2026-12-24",
  "news": {
   "date": "2026-12-24",
   "earnings": [],
@@ -18,7 +18,7 @@
     "Final GDP q/q"
    ]
   ],
-  "tried": 1798142445.0002644
+  "tried": 1798146045.0002866
  },
  "sent": [
   "BTC/USD|1797878700|SHORT",
