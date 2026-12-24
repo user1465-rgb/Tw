@@ -1,20 +1,6 @@
 {
- "active": {
-  "BTC/USD|BO": {
-   "entry": 49007.96,
-   "ft": 1798123500,
-   "max_h": 48,
-   "of": "dagegen; Druck1h -13%; Druck4h -13%; OI4h -0.8%; LS 0.74",
-   "risk": 840.0635064257749,
-   "rr": 2.0,
-   "side": "LONG",
-   "sl": 48167.896493574226,
-   "strat": "Trend-Ausbruch",
-   "t": 1798120800,
-   "tp": 50688.08701285155
-  }
- },
- "closed_day": "2026-12-23",
+ "active": {},
+ "closed_day": "2026-12-24",
  "daily_day": "2026-12-23",
  "news": {
   "date": "2026-12-24",
