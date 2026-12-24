@@ -12,6 +12,19 @@
    "strat": "Trend-Ausbruch",
    "t": 1798088400,
    "tp": 49251.71732319677
+  },
+  "ETH/USD": {
+   "entry": 1544.43,
+   "ft": 1798092000,
+   "max_h": 8,
+   "of": "neutral; Druck1h +1%; Druck4h +0%; OI4h -3.3%; LS 0.73",
+   "risk": 12.396627550417309,
+   "rr": 3.0,
+   "side": "LONG",
+   "sl": 1532.0333724495827,
+   "strat": "Two Pole",
+   "t": 1798092000,
+   "tp": 1581.619882651252
   }
  },
  "closed_day": "2026-12-23",
@@ -52,6 +65,7 @@
   "ETH/USD|1798046100|LONG",
   "META|1798050600|LONG",
   "AMZN (Amazon)|1798051500|LONG",
-  "BTC/USD|BO|1798088400|LONG"
+  "BTC/USD|BO|1798088400|LONG",
+  "ETH/USD|1798092000|LONG"
  ]
 }
