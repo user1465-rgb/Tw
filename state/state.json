@@ -1,5 +1,19 @@
 {
- "active": {},
+ "active": {
+  "BTC/USD|BO": {
+   "entry": 47688.34,
+   "ft": 1798091100,
+   "max_h": 48,
+   "of": "dagegen; Druck1h -27%; Druck4h -12%; OI4h -2.4%; LS 0.74",
+   "risk": 781.6886615983846,
+   "rr": 2.0,
+   "side": "LONG",
+   "sl": 46906.651338401614,
+   "strat": "Trend-Ausbruch",
+   "t": 1798088400,
+   "tp": 49251.71732319677
+  }
+ },
  "closed_day": "2026-12-23",
  "daily_day": "2026-12-23",
  "news": {
@@ -18,7 +32,7 @@
     "Final GDP q/q"
    ]
   ],
-  "tried": 1798088445.0002456
+  "tried": 1798092045.0002854
  },
  "sent": [
   "BTC/USD|1797878700|SHORT",
@@ -37,6 +51,7 @@
   "ETH/USD|1798006500|LONG",
   "ETH/USD|1798046100|LONG",
   "META|1798050600|LONG",
-  "AMZN (Amazon)|1798051500|LONG"
+  "AMZN (Amazon)|1798051500|LONG",
+  "BTC/USD|BO|1798088400|LONG"
  ]
 }
