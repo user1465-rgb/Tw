@@ -180,7 +180,7 @@ def main():
             strats += [x for x in ("tpo", "bo") if x not in strats and (name if x == "tpo" else f"{name}|BO") in st["active"]]
         else:
             strats = ["tpo"]
-        keys = {"tpo": name, "bo": f"{name}|BO", "bo2": f"{name}|BO2", "bo4": f"{name}|BO4"}
+        keys = {"tpo": name, "bo": f"{name}|BO", "bo1": f"{name}|BO1", "bo2": f"{name}|BO2", "bo4": f"{name}|BO4"}
         h1 = None
         if kind == "stock" and name not in st["active"]:
             ny = datetime.now(news.NY)
@@ -213,7 +213,7 @@ def main():
                         else:
                             send(result_text(key, a, res))
                     print(f"{key}: Trade beendet {res['reason']} {res['r']:+.2f} R")
-                    label = {"tpo": "", "bo": " (Ausbruch)", "bo2": " (Ausbruch 2h)", "bo4": " (Ausbruch 4h)"}[strat]
+                    label = {"tpo": "", "bo": " (Ausbruch)", "bo1": " (Ausbruch 1h)", "bo2": " (Ausbruch 2h)", "bo4": " (Ausbruch 4h)"}[strat]
                     journal.add(name + label, kind, a, res)
                     del st["active"][key]
                     if not brake and journal.losses_today(now) >= C.MAX_LOSSES_PER_DAY:

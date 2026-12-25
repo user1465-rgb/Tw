@@ -159,6 +159,19 @@ def breakout_tp(bars, p):
             continue
         sg = 1 if long else -1
         risk = p["sl_atr"] * at[i]
+        if "tp_atr" in p:   # ein Ziel
+            reasons = [
+                f"Schlusskurs {'über dem Hoch' if long else 'unter dem Tief'} der letzten {p['n']} Kerzen "
+                f"({p['n'] * hrs} Std., {fmt_price(hh if long else ll)}) = Ausbruch",
+                f"Kurs {'über' if long else 'unter'} EMA {p['ema']} ({hrs}-Std.-Kerzen) = Trend zeigt nach {'oben' if long else 'unten'}",
+                f"Stop-Loss {p['sl_atr']:g} x ATR ({fmt_price(at[i])}), Ziel nah bei {p['tp_atr']:g} x ATR "
+                f"(wird im Test in ~70 % der Fälle erreicht)",
+            ]
+            out[i] = dict(side="LONG" if long else "SHORT", entry=c[i], sl=c[i] - sg * risk,
+                          tp=c[i] + sg * p["tp_atr"] * at[i], risk=risk, idx=i, t=bars[i]["t"], atr=at[i],
+                          reasons=reasons, rr=round(p["tp_atr"] / p["sl_atr"], 2),
+                          strat=f"Trend-Ausbruch {hrs} Std.", tf=hrs * 60, max_h=p["max_h"])
+            continue
         tp1 = c[i] + sg * p["tp1_atr"] * at[i]
         tp2 = c[i] + sg * p["tp2_atr"] * at[i]
         reasons = [

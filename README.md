@@ -8,15 +8,14 @@ Keine Anlageberatung.
 
 - **Werte:** nur BTC, ETH, SOL – rund um die Uhr handelbar (US-Aktien seit 24.12.2026 ausgeschaltet,
   wieder einschaltbar in `bot/config.py` unter `STOCKS`).
-- **Strategie (seit 25.12.2026): Trend-Ausbruch mit Teilgewinn**, zweimal: auf 2-Std.- und auf 4-Std.-Kerzen.
+- **Strategie (seit 25.12.2026, Nachmittag): Trend-Ausbruch mit einem nahen Ziel**, dreimal: auf 1-, 2- und 4-Std.-Kerzen.
   - Long, wenn der Schlusskurs über dem Hoch der letzten 20 Kerzen **und** über der EMA 200 liegt. Short umgekehrt.
-  - Stop-Loss 2 × ATR (durchschnittliche Kerzengrösse).
-  - **Ziel 1** (1.5 × ATR, nah): die **Hälfte** schliessen, danach Stop-Loss für den Rest **auf den Einstieg** ziehen.
-  - **Ziel 2** (6 × ATR, weit): den Rest schliessen. Höchstens 72 Std. halten.
-  - Pro Coin und Strategie höchstens 1 offener Trade. Etwa 1 bis 1.5 Signale pro Tag.
-  - Backtest 2018–2026 (Binance, nach 0.1 % Gebühren): Trefferquote ~60 %, im Schnitt +0.08 R pro Trade,
-    in 8 von 9 Jahren im Plus. Gegenprobe Coinbase 2025–26 und 10 andere Coins: ebenfalls leicht im Plus (~+0.02 R).
-- **Abgeschaltet:** Two Pole Oscillator (15 Min): über 9 Jahre klar im Minus (Trefferquote 29 %). Trend-Ausbruch 1 Std.: Trefferquote nur ~38 %.
+  - Stop-Loss 2 × ATR, **ein Ziel bei 1 × ATR** (halb so weit wie der Stop). Höchstens 72 Std. halten.
+  - Pro Coin und Zeitebene höchstens 1 offener Trade. Etwa 4 Signale pro Tag.
+  - Bewusst **ohne Rücksicht auf Gebühren** ausgelegt (Wunsch). Backtest 2018–2026 (Binance, ohne Gebühren):
+    Trefferquote ~70 %, im Schnitt +0.05 R pro Trade, kein Jahr im Minus. Coinbase 2025–26: 69 %, ebenfalls im Plus.
+    **Achtung:** Schon mit 0.1 % Gebühren pro Trade liegt das Ergebnis bei null; mit echten Börsengebühren im Minus.
+- **Abgeschaltet:** Two Pole Oscillator (15 Min): über 9 Jahre klar im Minus (Trefferquote 29 %). Trend-Ausbruch 1 Std. mit Ziel 1:2: Trefferquote nur ~38 %. Teilgewinn-Version (Ziel 1 / Ziel 2) lief am 25.12. vormittags.
 - **Positionsgrösse:** 1 % Risiko von 10'000 USD = 100 USD, aber höchstens so gross wie das Konto (kein Hebel).
 - Der Bot meldet Ziel 1, Ziel 2, Stop und Zeitablauf.
 - **Trefferliste:** jeder abgeschlossene Trade steht in `state/trades.csv`. Jeden Sonntag um 18 Uhr kommt ein Wochenbericht.

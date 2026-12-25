@@ -48,13 +48,15 @@ BO_SL_ATR = 2.0
 BO_RR = 2.0
 BO_MAX_HOURS = 48
 
-# Seit 2026-12-25: Krypto nur noch Trend-Ausbruch auf 2- und 4-Std.-Kerzen mit Teilgewinn.
-# Backtest 2018-2026 (BTC/ETH/SOL, nach 0.1 % Gebuehren): Trefferquote ~60 %, im Schnitt +0.08 R pro Trade.
+# Seit 2026-12-25 (Nachmittag): Trend-Ausbruch auf 1-, 2- und 4-Std.-Kerzen mit EINEM nahen Ziel.
+# Ausgelegt ohne Ruecksicht auf Gebuehren (Fabians Wunsch). Backtest 2018-2026 BTC/ETH/SOL ohne Gebuehren:
+# Trefferquote ~70 %, im Schnitt +0.05 R pro Trade, ~4 Signale pro Tag, kein Jahr im Minus.
 # Two Pole (15 Min) war ueber 9 Jahre klar negativ und laeuft fuer Krypto nicht mehr.
-CRYPTO_STRATS = ["bo2", "bo4"]   # frueher ["tpo", "bo"]
-BOX = {                           # Einstellungen der Ausbruch-Strategien mit Teilgewinn
-    "bo2": dict(hours=2, n=20, ema=200, sl_atr=2.0, tp1_atr=1.5, tp2_atr=6.0, max_h=72),
-    "bo4": dict(hours=4, n=20, ema=200, sl_atr=2.0, tp1_atr=1.5, tp2_atr=6.0, max_h=72),
+CRYPTO_STRATS = ["bo1", "bo2", "bo4"]
+BOX = {                           # tp_atr = ein Ziel; tp1_atr/tp2_atr = Teilgewinn (frueher)
+    "bo1": dict(hours=1, n=20, ema=200, sl_atr=2.0, tp_atr=1.0, max_h=72),
+    "bo2": dict(hours=2, n=20, ema=200, sl_atr=2.0, tp_atr=1.0, max_h=72),
+    "bo4": dict(hours=4, n=20, ema=200, sl_atr=2.0, tp_atr=1.0, max_h=72),
 }
 TP1_SHARE = 0.5                   # Anteil der Position, der bei Ziel 1 geschlossen wird
 
