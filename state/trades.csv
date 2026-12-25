@@ -16,3 +16,4 @@ signal_zeit,ende_zeit,wert,art,richtung,einstieg,ausstieg,grund,r,orderflow
 2026-12-24 07:00,2026-12-24 16:15,BTC/USD (Ausbruch),crypto,LONG,47688.3,49251.7,TP,2.00,dagegen; Druck1h -27%; Druck4h -12%; OI4h -2.4%; LS 0.74
 2026-12-24 16:45,2026-12-24 19:45,BTC/USD,crypto,LONG,49311.1,48668.6,SL,-1.00,dagegen; Druck1h -4%; Druck4h -7%; OI4h +0.8%; LS 0.72
 2026-12-24 16:00,2026-12-24 21:45,BTC/USD (Ausbruch),crypto,LONG,49008,48394.3,SCHLUSS,-0.73,dagegen; Druck1h -13%; Druck4h -13%; OI4h -0.8%; LS 0.74
+2026-12-25 13:00,2026-12-25 17:00,SOL/USD (Ausbruch 2h),crypto,LONG,62.36,60.6432,SL,-1.00,gemischt; Druck1h +15%; Druck4h -8%; OI4h -7.6%; LS 0.75
