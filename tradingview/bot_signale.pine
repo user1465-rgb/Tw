@@ -1,0 +1,239 @@
+//@version=6
+// Tw Bot-Signale: zeichnet die Signale des Telegram-Bots in den Chart (Einstieg, Stop-Loss, Ziel).
+// Handelt nicht. Massgebend ist immer die Telegram-Meldung.
+// Chart: COINBASE:BTCUSD, COINBASE:ETHUSD oder COINBASE:SOLUSD, 15 Minuten.
+// Regeln wie in bot/config.py, bot/strategy.py, bot/trade.py und bot/run.py. Dort etwas geaendert? Hier nachziehen.
+// Stand: Trend-Ausbruch 1, 2 und 4 Std. mit einem Ziel bei 1 x ATR (seit 25.12.2026, 14:15 Uhr).
+indicator("Tw Bot-Signale", overlay = true, max_boxes_count = 500, max_labels_count = 500, max_lines_count = 500)
+
+zeigeAlte = input.bool(true, "Ältere Beispiele zeigen (grau, nie per Telegram gemeldet)")
+
+// ---------- Einstellungen des Bots ----------
+const string TZ = "Europe/Zurich"
+const int    VIERTEL = 900000               // 15 Minuten in Millisekunden
+const int    KERZEN = 20                    // Ausbruch ueber das Hoch / unter das Tief so vieler Kerzen
+const float  SL_ATR = 2.0
+const float  ZIEL_ATR = 1.0
+const float  ANTEIL_ZIEL1 = 0.5             // nur alte Trades: so viel wird bei Ziel 1 geschlossen
+const int    MAX_STD = 72
+const int    MAX_VERLUSTE = 3               // Tagesbremse
+const int    RUHE_AB = 21 * 60 + 45
+const int    RUHE_BIS = 7 * 60
+// Ab dieser Kerze gelten die heutigen Regeln im Bot. Die 4 damals offenen Trades werden unten uebernommen.
+const int    BOT_START = timestamp("2026-12-25T13:15:00+00:00")
+// Graue Beispiele nur bis hier, danach kamen echte Meldungen
+const int    BEISPIELE_BIS = timestamp("2026-12-25T00:00:00+00:00")
+
+type Trade
+    int   seite                             // 1 = Long, -1 = Short
+    float einstieg
+    float stop                              // wandert nach Ziel 1 auf den Einstieg
+    float ziel1                             // nur alte Trades mit Teilgewinn, sonst na
+    float ziel
+    float risiko
+    int   signalZeit                        // Schluss der Signalkerze
+    int   geprueftBis
+    bool  ziel1Da
+    box   gruen
+    box   rot
+    line  linie1
+
+// ---------- Trend-Ausbruch: Signal (1 / -1 / 0), Schlusskurs, ATR ----------
+ausbruch() =>
+    e200 = ta.ema(close, 200)
+    oben = ta.highest(high, KERZEN)[1]
+    unten = ta.lowest(low, KERZEN)[1]
+    [close > oben and close > e200 ? 1 : close < unten and close < e200 ? -1 : 0, close, ta.atr(14)]
+
+[btcH, btcL, btcC] = request.security("COINBASE:BTCUSD", "15", [high, low, close])
+[ethH, ethL, ethC] = request.security("COINBASE:ETHUSD", "15", [high, low, close])
+[solH, solL, solC] = request.security("COINBASE:SOLUSD", "15", [high, low, close])
+[btcS1, btcE1, btcA1] = request.security("COINBASE:BTCUSD", "60", ausbruch())
+[ethS1, ethE1, ethA1] = request.security("COINBASE:ETHUSD", "60", ausbruch())
+[solS1, solE1, solA1] = request.security("COINBASE:SOLUSD", "60", ausbruch())
+[btcS2, btcE2, btcA2] = request.security("COINBASE:BTCUSD", "120", ausbruch())
+[ethS2, ethE2, ethA2] = request.security("COINBASE:ETHUSD", "120", ausbruch())
+[solS2, solE2, solA2] = request.security("COINBASE:SOLUSD", "120", ausbruch())
+[btcS4, btcE4, btcA4] = request.security("COINBASE:BTCUSD", "240", ausbruch())
+[ethS4, ethE4, ethA4] = request.security("COINBASE:ETHUSD", "240", ausbruch())
+[solS4, solE4, solA4] = request.security("COINBASE:SOLUSD", "240", ausbruch())
+
+// ---------- Hilfen ----------
+ruhezeit(int t) =>
+    m = hour(t, TZ) * 60 + minute(t, TZ)
+    m >= RUHE_AB or m < RUHE_BIS
+
+tag(int t) => year(t, TZ) * 10000 + month(t, TZ) * 100 + dayofmonth(t, TZ)
+
+stunden(int strat) => strat == 0 ? 1 : strat == 1 ? 2 : 4
+
+chartNr = syminfo.prefix != "COINBASE" ? -1 : syminfo.ticker == "BTCUSD" ? 0 : syminfo.ticker == "ETHUSD" ? 1 : syminfo.ticker == "SOLUSD" ? 2 : -1
+chartOk = chartNr >= 0 and timeframe.period == "15"
+
+// ---------- Zustand (Platz = Strategie * 3 + Coin; Strategie 0 = 1 Std., 1 = 2 Std., 2 = 4 Std.) ----------
+var array<Trade> offen = array.new<Trade>(9)
+var array<int> gemeldet = array.new<int>(9, 0)
+// Letztes Signal je Platz
+var array<int> sSeite = array.new<int>(9, 0)
+var array<float> sEinstieg = array.new<float>(9)
+var array<float> sAtr = array.new<float>(9)
+var array<int> sZeit = array.new<int>(9, 0)
+// Die letzten 3 Kerzen je Coin (Platz = Coin * 3 + Alter)
+var array<float> hochs = array.new<float>(9)
+var array<float> tiefs = array.new<float>(9)
+var array<float> schluss = array.new<float>(9)
+var int verlustTag = 0
+var int verluste = 0
+var bool gestartet = false
+
+// Trade uebernehmen, der bei der Umstellung noch nach den alten Regeln mit Teilgewinn lief
+alterTrade(int platz, int zeit, float einstieg, float sl, float ziel1, float ziel) =>
+    seite = einstieg > sl ? 1 : -1
+    alt = Trade.new(seite, einstieg, sl, ziel1, ziel, math.abs(einstieg - sl), zeit, BOT_START - VIERTEL, false)
+    if platz % 3 == chartNr
+        links = bar_index - int((time_close - zeit) / VIERTEL)
+        alt.gruen := box.new(links, math.max(einstieg, ziel), bar_index, math.min(einstieg, ziel), border_color = color.new(color.green, 30), bgcolor = color.new(color.green, 88))
+        alt.rot := box.new(links, math.max(einstieg, sl), bar_index, math.min(einstieg, sl), border_color = color.new(color.red, 30), bgcolor = color.new(color.red, 78))
+        alt.linie1 := line.new(links, ziel1, bar_index, ziel1, color = color.green, style = line.style_dashed)
+        label.new(links, platz < 6 ? einstieg : ziel, (seite == 1 ? "LONG " : "SHORT ") + str.tostring(stunden(int(platz / 3))) + " Std. (alte Regeln)\nEinstieg " + str.tostring(einstieg, format.mintick) + "\nStop-Loss " + str.tostring(sl, format.mintick) + "\nZiel 1 " + str.tostring(ziel1, format.mintick) + "\nZiel 2 " + str.tostring(ziel, format.mintick), style = platz < 6 ? label.style_label_right : seite == 1 ? label.style_label_down : label.style_label_up, color = seite == 1 ? color.green : color.red, textcolor = color.white, size = size.small)
+    offen.set(platz, alt)
+
+if barstate.isconfirmed and chartOk
+    jetzt = time_close
+    echt = jetzt >= BOT_START
+
+    // Umstellung: Beispiele abschneiden, damals offene Trades uebernehmen
+    if echt and not gestartet
+        gestartet := true
+        verluste := 0
+        for i = 0 to 8
+            offen.set(i, na)
+            gemeldet.set(i, 0)
+        if jetzt == BOT_START               // fehlt, wenn der Chart nicht so weit zurueckreicht
+            alterTrade(3, timestamp("2026-12-25T10:00:00+00:00"), 50342.78, 48925.127172, 51406.019621, 54595.738483)
+            alterTrade(4, timestamp("2026-12-25T12:00:00+00:00"), 1609.25, 1561.801213, 1644.836590, 1751.596360)
+            alterTrade(7, timestamp("2026-12-25T12:00:00+00:00"), 1609.25, 1537.247919, 1663.251561, 1825.256243)
+            alterTrade(5, timestamp("2026-12-25T12:00:00+00:00"), 62.36, 60.643186, 63.647610, 67.510441)
+
+    // Neue Kerzen und Signale uebernehmen
+    kerzenH = array.from(btcH, ethH, solH)
+    kerzenL = array.from(btcL, ethL, solL)
+    kerzenC = array.from(btcC, ethC, solC)
+    neuS = array.from(btcS1, ethS1, solS1, btcS2, ethS2, solS2, btcS4, ethS4, solS4)
+    neuE = array.from(btcE1, ethE1, solE1, btcE2, ethE2, solE2, btcE4, ethE4, solE4)
+    neuA = array.from(btcA1, ethA1, solA1, btcA2, ethA2, solA2, btcA4, ethA4, solA4)
+    for c = 0 to 2
+        for alt = 2 to 1
+            hochs.set(c * 3 + alt, hochs.get(c * 3 + alt - 1))
+            tiefs.set(c * 3 + alt, tiefs.get(c * 3 + alt - 1))
+            schluss.set(c * 3 + alt, schluss.get(c * 3 + alt - 1))
+        hochs.set(c * 3, kerzenH.get(c))
+        tiefs.set(c * 3, kerzenL.get(c))
+        schluss.set(c * 3, kerzenC.get(c))
+    for platz = 0 to 8
+        if jetzt % (stunden(int(platz / 3)) * 3600000) == 0     // 1-, 2- bzw. 4-Std.-Kerze ist fertig
+            sSeite.set(platz, neuS.get(platz))
+            sEinstieg.set(platz, neuE.get(platz))
+            sAtr.set(platz, neuA.get(platz))
+            sZeit.set(platz, jetzt)
+
+    if tag(jetzt) != verlustTag
+        verlustTag := tag(jetzt)
+        verluste := 0
+
+    // Gleiche Reihenfolge wie im Bot: BTC, ETH, SOL, je 1, 2, 4 Std.
+    for c = 0 to 2
+        for strat = 0 to 2
+            platz = strat * 3 + c
+            sichtbar = c == chartNr and (echt or zeigeAlte and jetzt < BEISPIELE_BIS)
+            name = "Ausbruch " + str.tostring(stunden(strat)) + " Std."
+
+            // 1) Offenen Trade verfolgen
+            Trade tr = offen.get(platz)
+            if not na(tr)
+                grund = ""
+                float kurs = na
+                neuZiel1 = false
+                vorherZiel1 = tr.ziel1Da
+                aelteste = math.max(0, math.min(2, int((jetzt - tr.geprueftBis) / VIERTEL) - 1))
+                for alt = aelteste to 0
+                    if grund == ""
+                        h = hochs.get(c * 3 + alt)
+                        l = tiefs.get(c * 3 + alt)
+                        if tr.seite == 1 ? l <= tr.stop : h >= tr.stop
+                            grund := tr.ziel1Da ? "✅ Ziel 1, Rest auf Einstieg" : "❌ Stop-Loss"
+                            kurs := tr.stop
+                        else
+                            if not na(tr.ziel1) and not tr.ziel1Da and (tr.seite == 1 ? h >= tr.ziel1 : l <= tr.ziel1)
+                                tr.ziel1Da := true
+                                tr.stop := tr.einstieg
+                                neuZiel1 := true
+                            if (na(tr.ziel1) or tr.ziel1Da) and (tr.seite == 1 ? h >= tr.ziel : l <= tr.ziel)
+                                grund := tr.ziel1Da ? "✅✅ Ziel 2 erreicht" : "✅ Ziel erreicht"
+                                kurs := tr.ziel
+                            else if jetzt - alt * VIERTEL - tr.signalZeit >= MAX_STD * 3600000
+                                grund := "⏱ Zeit abgelaufen"
+                                kurs := schluss.get(c * 3 + alt)
+                tr.geprueftBis := jetzt
+                if not na(tr.gruen)
+                    tr.gruen.set_right(bar_index)
+                    if not na(tr.linie1)
+                        tr.linie1.set_x2(bar_index)
+                    if not vorherZiel1
+                        tr.rot.set_right(bar_index)
+                if sichtbar and neuZiel1 and grund == ""
+                    label.new(bar_index, tr.ziel1, "🎯 Ziel 1 (" + str.tostring(stunden(strat)) + " Std.)\nHälfte schliessen,\nStop auf Einstieg", style = tr.seite == 1 ? label.style_label_down : label.style_label_up, color = echt ? color.new(color.green, 10) : color.new(color.gray, 40), textcolor = color.white, size = size.small)
+                if grund != ""
+                    rRest = (kurs - tr.einstieg) * tr.seite / tr.risiko
+                    r = tr.ziel1Da ? ANTEIL_ZIEL1 * math.abs(tr.ziel1 - tr.einstieg) / tr.risiko + (1 - ANTEIL_ZIEL1) * rRest : rRest
+                    if math.round(r, 2) < 0
+                        verluste += 1
+                    if sichtbar
+                        label.new(bar_index, kurs, grund + "\n" + name + " " + (r >= 0 ? "+" : "") + str.tostring(r, "0.0") + " R", style = label.style_label_left, color = echt ? (r > 0 ? color.new(color.green, 10) : color.new(color.red, 10)) : color.new(color.gray, 40), textcolor = color.white, size = size.small)
+                    offen.set(platz, na)
+
+            // 2) Neues Signal (je Coin und Strategie hoechstens ein offener Trade)
+            seite = sSeite.get(platz)
+            zeit = sZeit.get(platz)
+            atrWert = sAtr.get(platz)
+            if na(offen.get(platz)) and verluste < MAX_VERLUSTE and not ruhezeit(jetzt) and seite != 0 and not na(atrWert) and zeit > gemeldet.get(platz) and jetzt - zeit <= 2 * VIERTEL
+                gemeldet.set(platz, zeit)
+                einstieg = sEinstieg.get(platz)
+                risiko = SL_ATR * atrWert
+                sl = einstieg - seite * risiko
+                ziel = einstieg + seite * ZIEL_ATR * atrWert
+                neu = Trade.new(seite, einstieg, sl, na, ziel, risiko, zeit, zeit, false)
+                if sichtbar
+                    gut = echt ? color.green : color.gray
+                    schlecht = echt ? color.red : color.gray
+                    neu.gruen := box.new(bar_index, math.max(einstieg, ziel), bar_index + 1, math.min(einstieg, ziel), border_color = color.new(gut, 30), bgcolor = color.new(gut, 88))
+                    neu.rot := box.new(bar_index, math.max(einstieg, sl), bar_index + 1, math.min(einstieg, sl), border_color = color.new(schlecht, 30), bgcolor = color.new(schlecht, 78))
+                    txt = (echt ? "" : "Beispiel\n") + (seite == 1 ? "LONG " : "SHORT ") + name + "\nEinstieg " + str.tostring(einstieg, format.mintick) + "\nStop-Loss " + str.tostring(sl, format.mintick) + "\nZiel " + str.tostring(ziel, format.mintick)
+                    // 1 Std. beim Stop, 2 Std. links, 4 Std. beim Ziel: gleichzeitige Signale verdecken sich so weniger
+                    beimStop = seite == 1 ? label.style_label_up : label.style_label_down
+                    beimZiel = seite == 1 ? label.style_label_down : label.style_label_up
+                    label.new(bar_index, strat == 0 ? sl : strat == 1 ? einstieg : ziel, txt, style = strat == 0 ? beimStop : strat == 1 ? label.style_label_right : beimZiel, color = echt ? (seite == 1 ? color.green : color.red) : color.new(color.gray, 40), textcolor = color.white, size = size.small)
+                offen.set(platz, neu)
+
+// ---------- Tabelle oben rechts ----------
+var table tafel = table.new(position.top_right, 4, 5, bgcolor = color.new(color.black, 15), border_width = 1, border_color = color.new(color.gray, 50))
+
+zelle(int spalte, int zeile, string txt, color farbe) =>
+    table.cell(tafel, spalte, zeile, txt, text_color = farbe, text_size = size.small)
+
+if barstate.islast
+    if not chartOk
+        zelle(0, 0, chartNr < 0 ? "Bitte COINBASE:BTCUSD, ETHUSD oder SOLUSD öffnen" : "Bitte 15 Minuten einstellen", color.orange)
+    else
+        zelle(0, 0, "Offene Trades", color.white)
+        zelle(1, 0, "1 Std.", color.white)
+        zelle(2, 0, "2 Std.", color.white)
+        zelle(3, 0, "4 Std.", color.white)
+        for c = 0 to 2
+            zelle(0, c + 1, c == 0 ? "BTC" : c == 1 ? "ETH" : "SOL", color.white)
+            for strat = 0 to 2
+                Trade t = offen.get(strat * 3 + c)
+                s = na(t) ? 0 : t.seite
+                zusatz = na(t) ? "" : t.ziel1Da ? " (Ziel 1 ✓)" : ""
+                zelle(strat + 1, c + 1, (s == 1 ? "LONG" : s == -1 ? "SHORT" : "–") + zusatz, s == 1 ? color.lime : s == -1 ? color.red : color.gray)
+        zelle(0, 4, verluste >= MAX_VERLUSTE ? "Tagesbremse aktiv" : ruhezeit(time_close) ? "Ruhezeit bis 07:00" : "Massgebend: Telegram", color.gray)
