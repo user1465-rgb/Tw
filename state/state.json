@@ -1,5 +1,20 @@
 {
- "active": {},
+ "active": {
+  "BTC/USD|BO2": {
+   "entry": 50342.78,
+   "ft": 1798191900,
+   "max_h": 72,
+   "of": "dagegen; Druck1h -8%; Druck4h -9%; OI4h +6.5%; LS 0.73",
+   "risk": 1417.6528278208104,
+   "rr": 3.0,
+   "side": "LONG",
+   "sl": 48925.127172179185,
+   "strat": "Trend-Ausbruch 2 Std.",
+   "t": 1798185600,
+   "tp": 54595.73848346243,
+   "tp1": 51406.019620865605
+  }
+ },
  "closed_day": "2026-12-24",
  "daily_day": "2026-12-24",
  "news": {
@@ -42,6 +57,7 @@
   "BTC/USD|BO|1798088400|LONG",
   "ETH/USD|1798092000|LONG",
   "BTC/USD|BO|1798120800|LONG",
-  "BTC/USD|1798126200|LONG"
+  "BTC/USD|1798126200|LONG",
+  "BTC/USD|BO2|1798185600|LONG"
  ]
 }
