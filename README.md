@@ -8,15 +8,17 @@ Keine Anlageberatung.
 
 - **Werte:** nur BTC, ETH, SOL – rund um die Uhr handelbar (US-Aktien seit 24.12.2026 ausgeschaltet,
   wieder einschaltbar in `bot/config.py` unter `STOCKS`).
-- **Kerzen:** 15 Minuten.
-- **Signal:** Nachbau des *Two Pole Oscillator* (BigBeluga). Long, wenn er unter 0 nach oben dreht; Short, wenn er über 0 nach unten dreht.
-  Zusätzlich nur in Trendrichtung: Long nur über der EMA 200 **und** wenn auch der 4-Stunden-Trend (EMA 800) nach oben zeigt, Short umgekehrt.
-- **Zweite Krypto-Strategie „Trend-Ausbruch“ (1-Std.-Kerzen):** Long, wenn der Schlusskurs über dem Hoch der letzten 20 Stunden
-  und über der EMA 200 liegt (Short umgekehrt). Stop 2 × ATR, Ziel 1:2, höchstens 48 Std. halten. Pro Strategie höchstens 1 Krypto-Trade.
-- **Stop-Loss:** 2 × ATR (durchschnittliche Kerzengrösse). **Take-Profit:** Two Pole 3 × Risiko (1:3, höchstens 24 Std.), Trend-Ausbruch 2 × Risiko (1:2, höchstens 48 Std.).
+- **Strategie (seit 25.12.2026): Trend-Ausbruch mit Teilgewinn**, zweimal: auf 2-Std.- und auf 4-Std.-Kerzen.
+  - Long, wenn der Schlusskurs über dem Hoch der letzten 20 Kerzen **und** über der EMA 200 liegt. Short umgekehrt.
+  - Stop-Loss 2 × ATR (durchschnittliche Kerzengrösse).
+  - **Ziel 1** (1.5 × ATR, nah): die **Hälfte** schliessen, danach Stop-Loss für den Rest **auf den Einstieg** ziehen.
+  - **Ziel 2** (6 × ATR, weit): den Rest schliessen. Höchstens 72 Std. halten.
+  - Pro Coin und Strategie höchstens 1 offener Trade. Etwa 1 bis 1.5 Signale pro Tag.
+  - Backtest 2018–2026 (Binance, nach 0.1 % Gebühren): Trefferquote ~60 %, im Schnitt +0.08 R pro Trade,
+    in 8 von 9 Jahren im Plus. Gegenprobe Coinbase 2025–26 und 10 andere Coins: ebenfalls leicht im Plus (~+0.02 R).
+- **Abgeschaltet:** Two Pole Oscillator (15 Min): über 9 Jahre klar im Minus (Trefferquote 29 %). Trend-Ausbruch 1 Std.: Trefferquote nur ~38 %.
 - **Positionsgrösse:** 1 % Risiko von 10'000 USD = 100 USD, aber höchstens so gross wie das Konto (kein Hebel).
-- **Pro Wert nur ein offener Trade, und höchstens 1 Krypto-Trade gleichzeitig** (BTC, ETH und SOL laufen fast gleich).
-  Der Bot meldet auch, wenn Ziel, Stop oder die Zeit erreicht ist.
+- Der Bot meldet Ziel 1, Ziel 2, Stop und Zeitablauf.
 - **Trefferliste:** jeder abgeschlossene Trade steht in `state/trades.csv`. Jeden Sonntag um 18 Uhr kommt ein Wochenbericht.
 - **News-Pause:** keine Signale 30 Min vor bis 60 Min nach wichtigen US-Terminen (Zinsentscheid, Inflation, Arbeitsmarkt).
   Mit Twelve-Data-Key zusätzlich keine Signale für eine Aktie am Tag ihrer Quartalszahlen und am Tag danach.
