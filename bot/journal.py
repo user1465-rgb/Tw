@@ -11,7 +11,8 @@ PATH = os.path.join(os.path.dirname(__file__), "..", "state", "trades.csv")
 FIELDS = ["signal_zeit", "ende_zeit", "wert", "art", "richtung", "einstieg", "ausstieg", "grund", "r", "orderflow"]
 
 
-WAS = {"TP": "Ziel erreicht", "SL": "Stop-Loss", "ZEIT": "Zeit abgelaufen", "SCHLUSS": "geschlossen um 21:45"}
+WAS = {"TP": "Ziel erreicht", "SL": "Stop-Loss", "ZEIT": "Zeit abgelaufen", "SCHLUSS": "geschlossen um 21:45",
+       "TP2": "Ziel 2 erreicht", "BE": "Ziel 1, Rest auf Einstieg"}
 
 
 def daily_report(now):

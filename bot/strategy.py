@@ -121,6 +121,60 @@ def breakout(bars, p=None):
     return out
 
 
+def group_hours(bars1h, hours):
+    """1-Std.-Kerzen zu 2- oder 4-Std.-Kerzen (UTC-Raster). Unvollstaendige Gruppen werden verworfen."""
+    size = hours * 3600
+    groups = {}
+    for b in bars1h:
+        groups.setdefault(b["t"] // size, []).append(b)
+    out = []
+    for k in sorted(groups):
+        g = groups[k]
+        if len(g) < hours:
+            continue
+        out.append(dict(t=k * size, o=g[0]["o"], h=max(x["h"] for x in g), l=min(x["l"] for x in g),
+                        c=g[-1]["c"], v=sum(x["v"] for x in g)))
+    return out
+
+
+def breakout_tp(bars, p):
+    """Trend-Ausbruch mit Teilgewinn auf 2- oder 4-Std.-Kerzen.
+
+    Long: Schlusskurs ueber dem Hoch der letzten n Kerzen und ueber der EMA 200; Short umgekehrt.
+    Stop 2 x ATR. Ziel 1 (halbe Position) 1.5 x ATR, danach Stop auf Einstieg; Ziel 2 (Rest) 6 x ATR.
+    """
+    h = [b["h"] for b in bars]
+    l = [b["l"] for b in bars]
+    c = [b["c"] for b in bars]
+    e = ind.ema(c, p["ema"])
+    at = ind.atr(h, l, c, C.ATR_LEN)
+    out = [None] * len(bars)
+    hrs = p["hours"]
+    for i in range(max(p["n"], p["ema"]), len(bars)):
+        hh = max(h[i - p["n"]:i])
+        ll = min(l[i - p["n"]:i])
+        long = c[i] > hh and c[i] > e[i]
+        short = c[i] < ll and c[i] < e[i]
+        if not (long or short) or at[i] is None:
+            continue
+        sg = 1 if long else -1
+        risk = p["sl_atr"] * at[i]
+        tp1 = c[i] + sg * p["tp1_atr"] * at[i]
+        tp2 = c[i] + sg * p["tp2_atr"] * at[i]
+        reasons = [
+            f"Schlusskurs {'über dem Hoch' if long else 'unter dem Tief'} der letzten {p['n']} Kerzen "
+            f"({p['n'] * hrs} Std., {fmt_price(hh if long else ll)}) = Ausbruch",
+            f"Kurs {'über' if long else 'unter'} EMA {p['ema']} ({hrs}-Std.-Kerzen) = Trend zeigt nach {'oben' if long else 'unten'}",
+            f"Stop-Loss {p['sl_atr']:g} x ATR ({fmt_price(at[i])}). Ziel 1 nah ({p['tp1_atr']:g} x ATR) für die hohe Trefferquote, "
+            f"Ziel 2 weit ({p['tp2_atr']:g} x ATR), damit grosse Trends mitgenommen werden",
+        ]
+        out[i] = dict(side="LONG" if long else "SHORT", entry=c[i], sl=c[i] - sg * risk, tp=tp2, tp1=tp1,
+                      risk=risk, idx=i, t=bars[i]["t"], atr=at[i], reasons=reasons,
+                      rr=round(p["tp2_atr"] / p["sl_atr"], 2), rr1=round(p["tp1_atr"] / p["sl_atr"], 2),
+                      strat=f"Trend-Ausbruch {hrs} Std.", tf=hrs * 60, max_h=p["max_h"])
+    return out
+
+
 def fmt_price(x):
     if x >= 1000:
         s = f"{x:,.1f}"

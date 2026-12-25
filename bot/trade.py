@@ -40,6 +40,8 @@ def follow(bars, sig, kind, start=None):
     Rueckgabe: None (noch offen) oder dict(reason, price, r, t)
     reason: TP, SL oder ZEIT. Werden SL und TP in derselben Kerze beruehrt, zaehlt SL (vorsichtig).
     """
+    if sig.get("tp1"):
+        return follow_tp(bars, sig)
     long = sig["side"] == "LONG"
     key = session_key(sig["t"], kind)
     start_t = sig.get("ft", sig["t"])      # ab welcher Kerze verfolgt wird (Ausbruch: Ende der 1-Std.-Kerze)
@@ -63,6 +65,48 @@ def follow(bars, sig, kind, start=None):
             if ny.hour >= 16 or (ny.hour == 15 and ny.minute > 45):
                 return _res("ZEIT", b["c"], sig, b["t"])
     return None
+
+
+def tp1_time(bars, sig):
+    """Zeitpunkt, an dem Ziel 1 erreicht wurde (oder None)."""
+    r = _walk(bars, sig)
+    return r[0]
+
+
+def follow_tp(bars, sig):
+    """Trade mit Teilgewinn verfolgen. Rueckgabe None (offen) oder dict(reason, price, r, t).
+
+    reason: SL (vor Ziel 1), BE (Rest nach Ziel 1 auf Einstieg gestoppt), TP2, ZEIT.
+    r ist das Gesamtergebnis beider Teile in R.
+    """
+    return _walk(bars, sig)[1]
+
+
+def _walk(bars, sig):
+    long = sig["side"] == "LONG"
+    share = C.TP1_SHARE
+    start_t = sig.get("ft", sig["t"])
+    max_h = sig.get("max_h", 72)
+    R = lambda p: ((p - sig["entry"]) if long else (sig["entry"] - p)) / sig["risk"]  # noqa: E731
+    t1 = None
+    stop = sig["sl"]
+    idx = [i for i, b in enumerate(bars) if b["t"] > start_t]
+    for n, i in enumerate(idx, start=1):
+        b = bars[i]
+        if (b["l"] <= stop) if long else (b["h"] >= stop):
+            if t1 is None:
+                return t1, dict(reason="SL", price=stop, r=-1.0, t=b["t"])
+            return t1, dict(reason="BE", price=stop, r=share * R(sig["tp1"]) + (1 - share) * R(stop), t=b["t"])
+        if t1 is None and ((b["h"] >= sig["tp1"]) if long else (b["l"] <= sig["tp1"])):
+            t1 = b["t"]
+            stop = sig["entry"]
+        if t1 is not None and ((b["h"] >= sig["tp"]) if long else (b["l"] <= sig["tp"])):
+            return t1, dict(reason="TP2", price=sig["tp"], r=share * R(sig["tp1"]) + (1 - share) * R(sig["tp"]), t=b["t"])
+        if n * C.TIMEFRAME_MIN >= max_h * 60:
+            done = share * R(sig["tp1"]) if t1 is not None else 0.0
+            rest = (1 - share) if t1 is not None else 1.0
+            return t1, dict(reason="ZEIT", price=b["c"], r=done + rest * R(b["c"]), t=b["t"])
+    return t1, None
 
 
 def _res(reason, price, sig, t):
