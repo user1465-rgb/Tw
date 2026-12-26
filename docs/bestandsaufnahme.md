@@ -22,7 +22,7 @@ Grundlage: 13'372 Trades mit BTC, ETH und SOL, Januar 2018 bis 25. Dezember 2026
 - **Die 70 % täuschen:** Das Ziel ist halb so weit weg wie der Stop. Darum braucht es allein für die Null 66,7 % Treffer. Einstiege zu zufälligen Zeiten in dieselbe Richtung treffen auch zu etwa 68 % und bringen rund +0,025 R. Etwa die Hälfte des Vorteils kommt also nicht vom Ausbruchssignal.
 - **BO1 ist am schwächsten:** Mit 0,10 % Kosten bringt BO1 ±0,000 R, BO2 +0,017 R und BO4 +0,024 R pro Trade.
 
-**Gegenprobe mit Coinbase:** läuft noch, das Ergebnis folgt hier.
+**Gegenprobe mit Coinbase-Kursen (2025 und 2026, 3'448 Trades):** +0,038 R ohne Kosten und −0,018 R mit 0,10 % Kosten. Binance zeigt für denselben Zeitraum fast dasselbe (+0,039 und −0,018 R). In diesen zwei Jahren waren die Einstiege des Bots nicht besser als zufällige (+0,029 bis +0,043 R).
 
 ## So handelt der Bot heute
 
