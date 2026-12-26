@@ -29,7 +29,12 @@ Keine Anlageberatung.
 
 ## Backtest
 
-Ergebnis: [`backtest/ergebnis.md`](backtest/ergebnis.md). Neu rechnen: *Actions → Backtest → Run workflow*.
+Gerechnet wird die aktive Strategie mit demselben Code wie im Live-Bot.
+Ergebnis: [`backtest/ergebnis.md`](backtest/ergebnis.md) (Binance ab 2018) und
+[`backtest/ergebnis_coinbase.md`](backtest/ergebnis_coinbase.md) (Coinbase, 2 Jahre).
+Neu rechnen: *Actions → Backtest → Run workflow*. Tests: `python3 -m unittest discover tests`.
+
+Regeln, gefundene Fehler und Plan: [`docs/bestandsaufnahme.md`](docs/bestandsaufnahme.md).
 
 ## Einrichten (Schritt für Schritt, geht auf iPad/iPhone im Browser)
 

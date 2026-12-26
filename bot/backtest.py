@@ -193,11 +193,13 @@ def stats(trades, kosten=0.0):
         tage[t["ende"] // 86400] += u
     a, b = min(t["signal"] for t in trades) // 86400, max(tage)
     reihe = [tage.get(d, 0.0) / C.ACCOUNT_USD for d in range(a, b + 1)]
-    eq = peak = dd = 0.0
+    eq = peak = 1.0                        # Konto als Vielfaches des Startkapitals
+    dd = dd_abs = 0.0
     for x in reihe:
         eq += x
         peak = max(peak, eq)
-        dd = max(dd, peak - eq)
+        dd = max(dd, 1 - eq / peak)
+        dd_abs = max(dd_abs, peak - eq)
     n = len(reihe)
     m = sum(reihe) / n
     sd = math.sqrt(sum((x - m) ** 2 for x in reihe) / n)
@@ -208,7 +210,7 @@ def stats(trades, kosten=0.0):
                 usd=sum(usd), pf=sum(win) / -sum(loss) if sum(loss) else math.inf, dd=100 * dd,
                 avg_win=sum(win) / len(win) if win else 0, avg_loss=sum(loss) / len(loss) if loss else 0,
                 sharpe=m / sd * math.sqrt(365) if sd else 0, sortino=m / down * math.sqrt(365) if down else 0,
-                calmar=m * 365 / dd if dd else 0, kosten=gebuehr, kosten_anteil=100 * gebuehr / brutto if brutto else 0,
+                calmar=m * 365 / dd_abs if dd_abs else 0, kosten=gebuehr, kosten_anteil=100 * gebuehr / brutto if brutto else 0,
                 per_day=len(trades) / n)
 
 
@@ -284,8 +286,9 @@ def row(name, s):
     if not s:
         return f"| {name} | 0 | – | – | – | – | – | – |"
     usd = f"{s['usd']:+,.0f}".replace(",", "'")
+    rueck = "Konto leer" if s["dd"] >= 100 else f"{s['dd']:.0f} %"
     return (f"| {name} | {s['n']} | {s['win']:.1f} % | {s['avg_r']:+.3f} | {s['sum_r']:+.0f} | {usd} | "
-            f"{s['pf']:.2f} | {s['dd']:.0f} % |")
+            f"{s['pf']:.2f} | {rueck} |")
 
 
 def report(markets, quelle):
@@ -300,7 +303,7 @@ def report(markets, quelle):
          f"Regeln aus `bot/config.py`: {', '.join(x.upper() for x in C.CRYPTO_STRATS)}. "
          "Gerechnet wird mit demselben Code wie im Live-Bot.  ",
          "R = Vielfaches des Risikos. USD = Konto 10'000 ohne Zinseszins, Position höchstens so gross wie das Konto.  ",
-         "Nicht enthalten: News-Pause, Funding. Ein Rückgang über 100 % heisst: Das Konto wäre leer gewesen.", "",
+         "Nicht enthalten: News-Pause, Funding. Rückgang = vom höchsten Kontostand bis zum tiefsten danach.", "",
          "## Kosten (hin und zurück, in % vom Positionswert)", "", HEAD.format("Kosten")]
     for x in KOSTEN:
         L.append(row(f"{x:.2f} %", stats(tr, x)))

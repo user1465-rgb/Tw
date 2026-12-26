@@ -150,6 +150,12 @@ class Kosten(unittest.TestCase):
         self.assertEqual(backtest.fill(dict(reason="SL", price=98.0), self.T, bar), 97.0)
         self.assertEqual(backtest.fill(dict(reason="TP", price=101.0), self.T, bar), 101.0)
 
+    def test_rueckgang_vom_hoechsten_kontostand(self):
+        # +10'000, dann -5'000: das Konto faellt von 20'000 auf 15'000
+        t = [dict(self.T, entry=100.0, risk=1.0, sl=99.0, fill=f, signal=i * 86400, ende=i * 86400)
+             for i, f in ((1, 200.0), (2, 50.0))]
+        self.assertAlmostEqual(backtest.stats(t)["dd"], 25.0)
+
 
 if __name__ == "__main__":
     unittest.main()
