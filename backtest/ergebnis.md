@@ -1,6 +1,6 @@
 # Backtest der aktiven Strategie
 
-Quelle: binance, Signale 09.01.2018 bis 25.12.2026, erstellt 2026-12-26 12:42 UTC.  
+Quelle: binance, Signale 09.01.2018 bis 25.12.2026, erstellt 2026-12-26 12:51 UTC.  
 Regeln aus `bot/config.py`: BO1, BO2, BO4. Gerechnet wird mit demselben Code wie im Live-Bot.  
 R = Vielfaches des Risikos. USD = Konto 10'000 ohne Zinseszins, Position höchstens so gross wie das Konto.  
 Nicht enthalten: News-Pause, Funding. Rückgang = vom höchsten Kontostand bis zum tiefsten danach.
