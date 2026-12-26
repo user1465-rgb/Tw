@@ -60,6 +60,9 @@ BOX = {                           # tp_atr = ein Ziel; tp1_atr/tp2_atr = Teilgew
 }
 TP1_SHARE = 0.5                   # Anteil der Position, der bei Ziel 1 geschlossen wird
 
+SIGNAL_MAX_ALTER_MIN = 10         # aeltere Signale nicht mehr melden: der Kurs ist dann schon ein anderer
+AUSFALL_NACH = 4                  # so viele Durchlaeufe (je 15 Min) ohne frische Kurse, dann Warnung per Telegram
+
 # Ruhezeit (Zeit Zuerich): keine Signale/Nachrichten (ausser Erinnerung und Tageszusammenfassung)
 QUIET_START_HOUR = 21         # ab 21:45 bis 07:00 keine neuen Signale (offene Trades laufen weiter)
 QUIET_START_MIN = 45
@@ -70,3 +73,7 @@ TIMEZONE = "Europe/Zurich"
 
 # Geschaetzte Kosten pro Trade (Hin und zurueck), in Prozent vom Preis
 COST_PCT = {"crypto": 0.10, "stock": 0.02}
+
+# Kosten fuer Backtest und Forschung (Entscheid Fabian 2026-12-26: Futures als Messlatte, Spot als Nebenrechnung)
+KOSTEN_FUTURES = 0.15             # 0.10 % Gebuehr (2 x Marktorder) + 0.05 % Spread und Slippage (Annahme); Funding kommt dazu
+KOSTEN_SPOT = 1.30                # Coinbase Advanced, unterste Stufe: ca. 1.2 % Gebuehr + Spread; nur Long, kein Funding

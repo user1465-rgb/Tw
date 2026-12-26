@@ -5,10 +5,10 @@ on:
     inputs:
       days:
         description: "Tage Krypto-Historie"
-        default: "180"
+        default: "730"
   push:
     branches: ["claude/**"]
-    paths: ["bot/**", ".github/workflows/backtest.yml"]
+    paths: ["bot/**", "tests/**", "research/*.py", ".github/workflows/backtest.yml"]
 
 permissions:
   contents: write
@@ -16,15 +16,24 @@ permissions:
 jobs:
   backtest:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
-      - name: Backtest rechnen
-        run: python3 bot/backtest.py "${{ github.event.inputs.days || '180' }}"
+      - name: Tests
+        run: |
+          python3 -m unittest discover tests
+          pip install -q -r research/requirements.txt
+          python3 -m unittest discover research
+      - name: Backtest mit Coinbase-Kursen (wie live)
+        env:
+          TAGE: ${{ github.event.inputs.days || '730' }}
+        run: python3 bot/backtest.py --quelle coinbase --tage "$TAGE"
+      - name: Langer Backtest mit Binance-Archiv
+        run: python3 bot/backtest.py --quelle binance
       - name: Ergebnis anzeigen und speichern
         run: |
-          cat backtest/ergebnis.md >> "$GITHUB_STEP_SUMMARY"
+          cat backtest/ergebnis.md backtest/ergebnis_coinbase.md >> "$GITHUB_STEP_SUMMARY"
           git config user.name "signal-bot"
           git config user.email "signal-bot@users.noreply.github.com"
-          git add backtest/ergebnis.md
+          git add backtest/
           git diff --cached --quiet || (git commit -m "Backtest-Ergebnis [skip ci]" && git push)
