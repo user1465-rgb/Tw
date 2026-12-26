@@ -1,0 +1,155 @@
+"""Tests fuer Handelsregeln und Backtest. Aufruf: python -m unittest discover tests
+
+Kurse sind kuenstlich erzeugt, es braucht kein Internet.
+"""
+import bisect
+import contextlib
+import io
+import os
+import random
+import sys
+import tempfile
+import unittest
+from datetime import datetime, timezone
+from unittest import mock
+
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "bot"))
+import backtest  # noqa: E402
+import config as C  # noqa: E402
+import data  # noqa: E402
+import journal  # noqa: E402
+import run  # noqa: E402
+import strategy  # noqa: E402
+import trade  # noqa: E402
+
+START = 1_750_000_000 // 14400 * 14400
+
+
+def candles(n, seed, price=100.0, vol=0.004):
+    rnd = random.Random(seed)
+    out, c, drift = [], price, 0.0
+    for i in range(n):
+        if i % 400 == 0:
+            drift = rnd.uniform(-1, 1) * vol * 0.15
+        o = c
+        path = [o]
+        for _ in range(4):
+            path.append(path[-1] * (1 + drift / 4 + rnd.gauss(0, vol / 2)))
+        c = path[-1]
+        out.append(dict(t=START + i * 900, o=o, h=max(path), l=min(path), c=c, v=1.0))
+    return out
+
+
+def replay(markets, start, end):
+    """Laesst den echten run.main() alle 15 Minuten mit gestellter Uhr laufen und sammelt die Trades."""
+    bars = {(C.CRYPTO[m], 900): b for m, b in markets.items()}
+    bars |= {(C.CRYPTO[m], 3600): data.resample(b, "crypto", 60) for m, b in markets.items()}
+    times = {k: [x["t"] for x in v] for k, v in bars.items()}
+    now, out, cache = [0], [], {}
+
+    def coinbase(prod, days=None, pages=3, gran=900):
+        i = bisect.bisect_right(times[prod, gran], now[0] - gran)
+        return bars[prod, gran][max(0, i - 300 * pages):i]
+
+    echt_group, echt_signal, echt_add = strategy.group_hours, strategy.breakout_tp, journal.add
+
+    def signal(x, p):                       # gleiche Kerzen nicht jede Viertelstunde neu rechnen
+        b, hours = x
+        k = (id(p), b[0]["c"], b[-1]["t"], b[-1]["c"])
+        if k not in cache:
+            cache[k] = echt_signal(echt_group(b, hours), p)[-1:]
+        return cache[k]
+
+    def add(name, kind, a, res):
+        out.append((name, a["side"], a["ft"] + 900, a["entry"], res["reason"], res["price"], res["t"] + 900))
+        echt_add(name, kind, a, res)
+
+    with tempfile.TemporaryDirectory() as d, contextlib.ExitStack() as st, contextlib.redirect_stdout(io.StringIO()):
+        for obj, attr, neu in (
+                (run, "STATE", d + "/state.json"), (journal, "PATH", d + "/trades.csv"), (run.time, "time", lambda: now[0]),
+                (data, "coinbase", coinbase), (run, "send", lambda t: None), (journal, "add", add),
+                (journal, "weekly_report", lambda n: ""), (run.news, "refresh", lambda s: None),
+                (run.orderflow, "fetch", lambda s: None),
+                (strategy, "group_hours", lambda b, h: (b, h)), (strategy, "breakout_tp", signal)):
+            st.enter_context(mock.patch.object(obj, attr, neu))
+        for t in range(start, end + 1, 900):
+            now[0] = t + 45
+            run.main()
+    return out
+
+
+def same(live, bt, end):
+    lab = {"bo1": " (Ausbruch 1h)", "bo2": " (Ausbruch 2h)", "bo4": " (Ausbruch 4h)"}
+    b = [(t["coin"] + lab[t["strat"]], t["side"], t["signal"], t["entry"], t["reason"], t["exit"], t["ende"])
+         for t in bt if t["ende_gesehen"] <= end]
+    return sorted(live), sorted(b)
+
+
+class GleichWieLive(unittest.TestCase):
+    def test_backtest_macht_dieselben_trades_wie_run_main(self):
+        n = 96 * 165                        # 150 Tage Vorlauf wie live, dann 12 Tage Ablauf
+        markets = {m: candles(n, i, p) for i, (m, p) in enumerate((("BTC/USD", 50000), ("ETH/USD", 1600), ("SOL/USD", 60)))}
+        start, end = START + 152 * 86400, START + 164 * 86400
+        live, bt = same(replay(markets, start, end), backtest.simulate(markets, start=start, end=end), end)
+        self.assertGreater(len(live), 25)
+        self.assertEqual(live, bt)
+
+
+class Regeln(unittest.TestCase):
+    def test_signale_kennen_die_zukunft_nicht(self):
+        bars = data.resample(candles(96 * 40, 7), "crypto", 60)
+        for s in C.CRYPTO_STRATS:
+            ganz = strategy.breakout_tp(strategy.group_hours(bars, C.BOX[s]["hours"]), C.BOX[s])
+            teil = strategy.breakout_tp(strategy.group_hours(bars[:-100], C.BOX[s]["hours"]), C.BOX[s])
+            self.assertEqual(ganz[:len(teil)], teil)
+
+    def test_unfertige_kerzen_zaehlen_nicht(self):
+        h1 = data.resample(candles(96, 3), "crypto", 60)
+        self.assertEqual(len(strategy.group_hours(h1[:7], 4)), 1)
+
+    def _sig(self, side="LONG"):
+        g = 1 if side == "LONG" else -1
+        return dict(side=side, entry=100.0, sl=100.0 - 2 * g, tp=100.0 + g, risk=2.0, t=0, max_h=72)
+
+    def _bar(self, t, h, l, c=100.0):
+        return dict(t=t, o=100.0, h=h, l=l, c=c, v=1)
+
+    def test_stop_zaehlt_vor_ziel_in_derselben_kerze(self):
+        for side in ("LONG", "SHORT"):
+            r = trade.follow([self._bar(900, 103, 97)], self._sig(side), "crypto")
+            self.assertEqual((r["reason"], r["r"]), ("SL", -1.0))
+
+    def test_ziel_und_zeitablauf(self):
+        r = trade.follow([self._bar(900, 101.5, 99)], self._sig(), "crypto")
+        self.assertEqual((r["reason"], r["r"]), ("TP", 0.5))
+        r = trade.follow([self._bar(900 * i, 100.5, 99.5, 100.4) for i in range(1, 400)], self._sig(), "crypto")
+        self.assertEqual((r["reason"], r["t"]), ("ZEIT", 900 * 288))
+
+    def test_ruhezeit_im_winter_und_sommer(self):
+        ts = lambda *a: datetime(*a, tzinfo=timezone.utc).timestamp()  # noqa: E731
+        self.assertFalse(trade.is_quiet(ts(2026, 1, 15, 20, 30)))   # 21:30 Zuerich
+        self.assertTrue(trade.is_quiet(ts(2026, 1, 15, 20, 45)))    # 21:45
+        self.assertTrue(trade.is_quiet(ts(2026, 7, 15, 19, 45)))    # 21:45 Sommerzeit
+        self.assertFalse(trade.is_quiet(ts(2026, 7, 15, 5, 0)))     # 07:00
+
+    def test_position_hoechstens_kontogroesse(self):
+        p = trade.position(dict(entry=100.0, risk=0.5))
+        self.assertEqual((p["notional"], p["risk_usd"], p["capped"]), (10_000, 50.0, True))
+
+
+class Kosten(unittest.TestCase):
+    T = dict(side="LONG", entry=100.0, fill=101.0, risk=2.0, sl=98.0, tp=101.0)
+
+    def test_kosten_werden_abgezogen(self):
+        self.assertAlmostEqual(backtest.result(self.T)[0], 0.5)
+        self.assertAlmostEqual(backtest.result(self.T, 0.1)[0], 0.45)
+        self.assertAlmostEqual(backtest.result(self.T, 0.1)[1], 45.0)
+
+    def test_stop_mit_kurssprung(self):
+        bar = dict(t=900, o=97.0, h=97.5, l=96.0, c=97.0)
+        self.assertEqual(backtest.fill(dict(reason="SL", price=98.0), self.T, bar), 97.0)
+        self.assertEqual(backtest.fill(dict(reason="TP", price=101.0), self.T, bar), 101.0)
+
+
+if __name__ == "__main__":
+    unittest.main()

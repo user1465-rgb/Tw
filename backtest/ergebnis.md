@@ -1,148 +1,108 @@
-# Backtest Signal-Bot
+# Backtest der aktiven Strategie
 
-Erstellt: 2026-12-21 22:35 UTC  
-15-Minuten-Kerzen. Krypto: Coinbase, 180 Tage. QQQ/SPY: Yahoo, 60 Tage (mehr gibt es gratis nicht in 15 Min).  
-Ruhezeit 23–07 Uhr berücksichtigt, nur ein offener Trade pro Wert, Kosten abgezogen. R = Vielfaches des Risikos (1 R = 1 % Konto = 100 USD).
+Quelle: binance, Signale 09.01.2018 bis 25.12.2026, erstellt 2026-12-26 12:39 UTC.  
+Regeln aus `bot/config.py`: BO1, BO2, BO4. Gerechnet wird mit demselben Code wie im Live-Bot.  
+R = Vielfaches des Risikos. USD = Konto 10'000 ohne Zinseszins, Position höchstens so gross wie das Konto.  
+Nicht enthalten: News-Pause, Funding. Ein Rückgang über 100 % heisst: Das Konto wäre leer gewesen.
 
-## Alle Werte zusammen
+## Kosten (hin und zurück, in % vom Positionswert)
 
-| Variante | Trades | pro Tag | Treffer | TP/SL | ohne Kosten | mit Kosten | Ø pro Trade | max. Rückgang |
-|---|---|---|---|---|---|---|---|---|
-| 15 Min A: nur Two Pole Oscillator | 982 | 5.4 | 45 % | 230/393 | +156.5 R | +26.2 R | +0.03 R | -52.0 R |
-| 15 Min B: + EMA 200 Trend | 723 | 4.0 | 45 % | 174/291 | +129.2 R | +36.8 R | +0.05 R | -43.5 R |
-| 15 Min C: + EMA 200 + ADX>20 | 438 | 2.4 | 46 % | 91/174 | +67.9 R | +17.9 R | +0.04 R | -34.4 R |
-| 15 Min D: + EMA 200 + ADX>20 + VWAP | 302 | 1.7 | 49 % | 64/122 | +58.7 R | +25.1 R | +0.08 R | -27.0 R |
-| 15 Min E: wie C, SL 2 x ATR | 438 | 2.4 | 46 % | 91/174 | +67.9 R | +17.9 R | +0.04 R | -34.4 R |
-| 15 Min G: wie E, nur starke Signale (Osz. weiter als 0.5 von 0) | 248 | 1.4 | 48 % | 45/91 | +36.5 R | +10.4 R | +0.04 R | -20.4 R |
-| 60 Min A: nur Two Pole Oscillator | 215 | 1.2 | 41 % | 10/60 | -16.9 R | -31.7 R | -0.15 R | -42.4 R |
-| 60 Min B: + EMA 200 Trend | 171 | 0.9 | 44 % | 10/45 | -5.8 R | -17.3 R | -0.10 R | -29.0 R |
-| 60 Min C: + EMA 200 + ADX>20 | 103 | 0.6 | 46 % | 6/27 | -3.7 R | -10.2 R | -0.10 R | -16.2 R |
-| 60 Min D: + EMA 200 + ADX>20 + VWAP | 82 | 0.5 | 46 % | 6/21 | -0.2 R | -5.4 R | -0.07 R | -13.7 R |
-| 60 Min E: wie C, SL 2 x ATR | 103 | 0.6 | 46 % | 6/27 | -3.7 R | -10.2 R | -0.10 R | -16.2 R |
-| 60 Min G: wie E, nur starke Signale (Osz. weiter als 0.5 von 0) | 55 | 0.3 | 44 % | 3/15 | -2.6 R | -6.4 R | -0.12 R | -6.7 R |
+| Kosten | Trades | Treffer | Ø R | Summe R | USD | Profit-Faktor | max. Rückgang |
+|---|---|---|---|---|---|---|---|
+| 0.00 % | 13372 | 69.9 % | +0.051 | +682 | +67'662 | 1.17 | 49 % |
+| 0.05 % | 13372 | 69.9 % | +0.028 | +374 | +37'990 | 1.09 | 64 % |
+| 0.10 % | 13372 | 69.9 % | +0.005 | +65 | +8'317 | 1.02 | 201 % |
+| 0.20 % | 13372 | 69.8 % | -0.041 | -552 | -51'028 | 0.88 | 637 % |
+| 0.30 % | 13372 | 69.3 % | -0.087 | -1170 | -110'373 | 0.75 | 1122 % |
+| 0.50 % | 13372 | 66.2 % | -0.180 | -2405 | -229'064 | 0.53 | 2298 % |
+| 1.00 % | 13372 | 45.8 % | -0.411 | -5491 | -525'790 | 0.18 | 5258 % |
 
-## Je Wert (15 Min C: + EMA 200 + ADX>20)
+95-%-Bereich pro Trade: ohne Kosten +0.032 bis +0.070 R, mit 0.10 % Kosten -0.015 bis +0.024 R.
 
-| Wert | Trades | pro Tag | Treffer | TP/SL | ohne Kosten | mit Kosten | Ø pro Trade | max. Rückgang |
-|---|---|---|---|---|---|---|---|---|
-| BTC/USD | 95 | 0.5 | 34 % | 22/55 | -4.2 R | -25.3 R | -0.27 R | -28.9 R |
-| ETH/USD | 86 | 0.5 | 36 % | 25/46 | +7.0 R | -5.1 R | -0.06 R | -12.2 R |
-| SOL/USD | 94 | 0.5 | 46 % | 30/44 | +25.1 R | +12.7 R | +0.13 R | -5.6 R |
-| QQQ (Nasdaq 100) | 12 | 0.1 | 67 % | 2/0 | +6.5 R | +6.1 R | +0.51 R | -1.1 R |
-| SPY (S&P 500) | 7 | 0.1 | 57 % | 0/0 | +2.9 R | +2.6 R | +0.37 R | -0.2 R |
-| DIA (Dow Jones) | 9 | 0.1 | 56 % | 2/2 | +2.8 R | +2.4 R | +0.26 R | -1.2 R |
-| IWM (Russell 2000) | 12 | 0.1 | 50 % | 1/4 | -0.5 R | -1.0 R | -0.08 R | -3.4 R |
-| NVDA (Nvidia) | 17 | 0.2 | 59 % | 1/3 | +4.9 R | +4.6 R | +0.27 R | -2.1 R |
-| AMD | 14 | 0.2 | 71 % | 1/0 | +7.9 R | +7.7 R | +0.55 R | -0.7 R |
-| META | 17 | 0.2 | 47 % | 2/3 | +2.3 R | +1.9 R | +0.11 R | -1.7 R |
-| GOOGL (Google) | 15 | 0.2 | 67 % | 1/3 | +6.1 R | +5.8 R | +0.39 R | -1.4 R |
-| AMZN (Amazon) | 11 | 0.1 | 73 % | 1/1 | +4.6 R | +4.3 R | +0.39 R | -1.0 R |
-| TSLA (Tesla) | 18 | 0.2 | 61 % | 1/3 | +3.2 R | +2.8 R | +0.16 R | -1.7 R |
-| MSFT (Microsoft) | 13 | 0.2 | 62 % | 1/4 | +1.8 R | +1.6 R | +0.12 R | -4.3 R |
-| AAPL (Apple) | 18 | 0.2 | 33 % | 1/6 | -2.6 R | -3.1 R | -0.17 R | -5.8 R |
+## Einzeln (Kosten 0.10 %)
 
-## Je Wert (15 Min E: wie C, SL 2 x ATR)
+| Strategie | Trades | Treffer | Ø R | Summe R | USD | Profit-Faktor | max. Rückgang |
+|---|---|---|---|---|---|---|---|
+| BO1 allein | 8215 | 70.3 % | -0.000 | -1 | +1'730 | 1.01 | 145 % |
+| BO2 allein | 4033 | 70.1 % | +0.017 | +70 | +7'041 | 1.06 | 35 % |
+| BO4 allein | 1903 | 68.8 % | +0.024 | +45 | +4'514 | 1.08 | 34 % |
+| alle zusammen | 13372 | 69.9 % | +0.005 | +65 | +8'317 | 1.02 | 201 % |
 
-| Wert | Trades | pro Tag | Treffer | TP/SL | ohne Kosten | mit Kosten | Ø pro Trade | max. Rückgang |
-|---|---|---|---|---|---|---|---|---|
-| BTC/USD | 95 | 0.5 | 34 % | 22/55 | -4.2 R | -25.3 R | -0.27 R | -28.9 R |
-| ETH/USD | 86 | 0.5 | 36 % | 25/46 | +7.0 R | -5.1 R | -0.06 R | -12.2 R |
-| SOL/USD | 94 | 0.5 | 46 % | 30/44 | +25.1 R | +12.7 R | +0.13 R | -5.6 R |
-| QQQ (Nasdaq 100) | 12 | 0.1 | 67 % | 2/0 | +6.5 R | +6.1 R | +0.51 R | -1.1 R |
-| SPY (S&P 500) | 7 | 0.1 | 57 % | 0/0 | +2.9 R | +2.6 R | +0.37 R | -0.2 R |
-| DIA (Dow Jones) | 9 | 0.1 | 56 % | 2/2 | +2.8 R | +2.4 R | +0.26 R | -1.2 R |
-| IWM (Russell 2000) | 12 | 0.1 | 50 % | 1/4 | -0.5 R | -1.0 R | -0.08 R | -3.4 R |
-| NVDA (Nvidia) | 17 | 0.2 | 59 % | 1/3 | +4.9 R | +4.6 R | +0.27 R | -2.1 R |
-| AMD | 14 | 0.2 | 71 % | 1/0 | +7.9 R | +7.7 R | +0.55 R | -0.7 R |
-| META | 17 | 0.2 | 47 % | 2/3 | +2.3 R | +1.9 R | +0.11 R | -1.7 R |
-| GOOGL (Google) | 15 | 0.2 | 67 % | 1/3 | +6.1 R | +5.8 R | +0.39 R | -1.4 R |
-| AMZN (Amazon) | 11 | 0.1 | 73 % | 1/1 | +4.6 R | +4.3 R | +0.39 R | -1.0 R |
-| TSLA (Tesla) | 18 | 0.2 | 61 % | 1/3 | +3.2 R | +2.8 R | +0.16 R | -1.7 R |
-| MSFT (Microsoft) | 13 | 0.2 | 62 % | 1/4 | +1.8 R | +1.6 R | +0.12 R | -4.3 R |
-| AAPL (Apple) | 18 | 0.2 | 33 % | 1/6 | -2.6 R | -3.1 R | -0.17 R | -5.8 R |
+## Je Coin (Kosten 0 % und 0.10 %)
 
-## Je Wert (60 Min C: + EMA 200 + ADX>20)
+| Coin | Trades | Treffer | Ø R | Summe R | USD | Profit-Faktor | max. Rückgang |
+|---|---|---|---|---|---|---|---|
+| BTC/USD, ohne | 4832 | 70.1 % | +0.054 | +260 | +25'605 | 1.18 | 43 % |
+| BTC/USD, mit | 4832 | 70.0 % | -0.006 | -29 | -1'363 | 0.99 | 128 % |
+| ETH/USD, ohne | 4844 | 70.7 % | +0.064 | +308 | +30'628 | 1.22 | 24 % |
+| ETH/USD, mit | 4844 | 70.7 % | +0.020 | +97 | +9'970 | 1.07 | 79 % |
+| SOL/USD, ohne | 3696 | 68.5 % | +0.031 | +114 | +11'430 | 1.10 | 32 % |
+| SOL/USD, mit | 3696 | 68.5 % | -0.001 | -3 | -290 | 1.00 | 54 % |
 
-| Wert | Trades | pro Tag | Treffer | TP/SL | ohne Kosten | mit Kosten | Ø pro Trade | max. Rückgang |
-|---|---|---|---|---|---|---|---|---|
-| BTC/USD | 31 | 0.2 | 35 % | 3/12 | -4.2 R | -7.1 R | -0.23 R | -8.6 R |
-| ETH/USD | 30 | 0.2 | 47 % | 2/8 | -1.0 R | -3.2 R | -0.11 R | -5.8 R |
-| SOL/USD | 19 | 0.1 | 42 % | 1/7 | -1.4 R | -2.5 R | -0.13 R | -4.6 R |
-| QQQ (Nasdaq 100) | 2 | 0.0 | 100 % | 0/0 | +0.2 R | +0.2 R | +0.10 R | 0.0 R |
-| SPY (S&P 500) | 2 | 0.0 | 100 % | 0/0 | +0.3 R | +0.3 R | +0.13 R | 0.0 R |
-| DIA (Dow Jones) | 2 | 0.0 | 50 % | 0/0 | -0.1 R | -0.1 R | -0.05 R | -0.3 R |
-| IWM (Russell 2000) | 1 | 0.0 | 100 % | 0/0 | +0.3 R | +0.3 R | +0.26 R | 0.0 R |
-| NVDA (Nvidia) | 4 | 0.0 | 25 % | 0/0 | +0.9 R | +0.9 R | +0.22 R | -0.6 R |
-| AMD | 0 | 0.0 | 0 % | 0/0 | +0.0 R | +0.0 R | +0.00 R | 0.0 R |
-| META | 2 | 0.0 | 100 % | 0/0 | +0.3 R | +0.3 R | +0.13 R | 0.0 R |
-| GOOGL (Google) | 3 | 0.0 | 67 % | 0/0 | +0.3 R | +0.3 R | +0.09 R | -0.1 R |
-| AMZN (Amazon) | 3 | 0.0 | 67 % | 0/0 | +0.6 R | +0.6 R | +0.19 R | -0.0 R |
-| TSLA (Tesla) | 3 | 0.0 | 0 % | 0/0 | -0.5 R | -0.5 R | -0.17 R | -0.5 R |
-| MSFT (Microsoft) | 1 | 0.0 | 100 % | 0/0 | +0.6 R | +0.6 R | +0.59 R | 0.0 R |
-| AAPL (Apple) | 0 | 0.0 | 0 % | 0/0 | +0.0 R | +0.0 R | +0.00 R | 0.0 R |
+## Je Richtung (Kosten 0 % und 0.10 %)
 
-## Je Wert (60 Min E: wie C, SL 2 x ATR)
+| Richtung | Trades | Treffer | Ø R | Summe R | USD | Profit-Faktor | max. Rückgang |
+|---|---|---|---|---|---|---|---|
+| LONG, ohne | 7203 | 69.7 % | +0.047 | +342 | +33'772 | 1.16 | 49 % |
+| LONG, mit | 7203 | 69.7 % | -0.001 | -8 | +214 | 1.00 | 149 % |
+| SHORT, ohne | 6169 | 70.1 % | +0.055 | +341 | +33'891 | 1.19 | 36 % |
+| SHORT, mit | 6169 | 70.1 % | +0.012 | +73 | +8'103 | 1.04 | 74 % |
 
-| Wert | Trades | pro Tag | Treffer | TP/SL | ohne Kosten | mit Kosten | Ø pro Trade | max. Rückgang |
-|---|---|---|---|---|---|---|---|---|
-| BTC/USD | 31 | 0.2 | 35 % | 3/12 | -4.2 R | -7.1 R | -0.23 R | -8.6 R |
-| ETH/USD | 30 | 0.2 | 47 % | 2/8 | -1.0 R | -3.2 R | -0.11 R | -5.8 R |
-| SOL/USD | 19 | 0.1 | 42 % | 1/7 | -1.4 R | -2.5 R | -0.13 R | -4.6 R |
-| QQQ (Nasdaq 100) | 2 | 0.0 | 100 % | 0/0 | +0.2 R | +0.2 R | +0.10 R | 0.0 R |
-| SPY (S&P 500) | 2 | 0.0 | 100 % | 0/0 | +0.3 R | +0.3 R | +0.13 R | 0.0 R |
-| DIA (Dow Jones) | 2 | 0.0 | 50 % | 0/0 | -0.1 R | -0.1 R | -0.05 R | -0.3 R |
-| IWM (Russell 2000) | 1 | 0.0 | 100 % | 0/0 | +0.3 R | +0.3 R | +0.26 R | 0.0 R |
-| NVDA (Nvidia) | 4 | 0.0 | 25 % | 0/0 | +0.9 R | +0.9 R | +0.22 R | -0.6 R |
-| AMD | 0 | 0.0 | 0 % | 0/0 | +0.0 R | +0.0 R | +0.00 R | 0.0 R |
-| META | 2 | 0.0 | 100 % | 0/0 | +0.3 R | +0.3 R | +0.13 R | 0.0 R |
-| GOOGL (Google) | 3 | 0.0 | 67 % | 0/0 | +0.3 R | +0.3 R | +0.09 R | -0.1 R |
-| AMZN (Amazon) | 3 | 0.0 | 67 % | 0/0 | +0.6 R | +0.6 R | +0.19 R | -0.0 R |
-| TSLA (Tesla) | 3 | 0.0 | 0 % | 0/0 | -0.5 R | -0.5 R | -0.17 R | -0.5 R |
-| MSFT (Microsoft) | 1 | 0.0 | 100 % | 0/0 | +0.6 R | +0.6 R | +0.59 R | 0.0 R |
-| AAPL (Apple) | 0 | 0.0 | 0 % | 0/0 | +0.0 R | +0.0 R | +0.00 R | 0.0 R |
+## Je Jahr (Kosten 0 % und 0.10 %)
 
-## Stabilität: erste vs. zweite Hälfte (Krypto)
+| Jahr | Trades | Treffer | Ø R | Summe R | USD | Profit-Faktor | max. Rückgang |
+|---|---|---|---|---|---|---|---|
+| 2018, ohne | 1044 | 72.4 % | +0.086 | +90 | +8'922 | 1.31 | 17 % |
+| 2018, mit | 1044 | 72.4 % | +0.049 | +51 | +5'181 | 1.18 | 19 % |
+| 2019, ohne | 964 | 75.1 % | +0.131 | +126 | +12'581 | 1.54 | 11 % |
+| 2019, mit | 964 | 75.1 % | +0.083 | +80 | +8'019 | 1.33 | 13 % |
+| 2020, ohne | 1427 | 75.2 % | +0.131 | +187 | +18'759 | 1.54 | 11 % |
+| 2020, mit | 1427 | 75.2 % | +0.088 | +126 | +12'766 | 1.35 | 14 % |
+| 2021, ohne | 1886 | 67.2 % | +0.011 | +22 | +2'161 | 1.04 | 49 % |
+| 2021, mit | 1886 | 67.2 % | -0.016 | -30 | -3'012 | 0.95 | 72 % |
+| 2022, ohne | 1522 | 67.5 % | +0.016 | +24 | +2'296 | 1.05 | 46 % |
+| 2022, mit | 1522 | 67.5 % | -0.023 | -35 | -3'499 | 0.93 | 60 % |
+| 2023, ohne | 1372 | 68.5 % | +0.035 | +48 | +4'528 | 1.11 | 20 % |
+| 2023, mit | 1372 | 68.5 % | -0.025 | -34 | -3'014 | 0.93 | 41 % |
+| 2024, ohne | 1679 | 68.4 % | +0.027 | +45 | +4'286 | 1.08 | 31 % |
+| 2024, mit | 1679 | 68.4 % | -0.022 | -36 | -3'659 | 0.93 | 44 % |
+| 2025, ohne | 1827 | 69.0 % | +0.038 | +69 | +6'686 | 1.12 | 39 % |
+| 2025, mit | 1827 | 69.0 % | -0.016 | -30 | -2'663 | 0.95 | 60 % |
+| 2026, ohne | 1651 | 69.4 % | +0.044 | +72 | +7'443 | 1.15 | 39 % |
+| 2026, mit | 1651 | 69.4 % | -0.016 | -26 | -1'803 | 0.96 | 63 % |
 
-| Variante | Trades | pro Tag | Treffer | TP/SL | ohne Kosten | mit Kosten | Ø pro Trade | max. Rückgang |
-|---|---|---|---|---|---|---|---|---|
-| 15 Min A: nur Two Pole Oscillator (1. Hälfte) | 351 | 3.9 | 42 % | 108/170 | +65.4 R | -3.6 R | -0.01 R | -52.0 R |
-| 15 Min A: nur Two Pole Oscillator (2. Hälfte) | 346 | 3.8 | 40 % | 100/174 | +41.8 R | -11.9 R | -0.03 R | -26.9 R |
-| 15 Min B: + EMA 200 Trend (1. Hälfte) | 256 | 2.8 | 43 % | 84/123 | +58.8 R | +8.2 R | +0.03 R | -43.5 R |
-| 15 Min B: + EMA 200 Trend (2. Hälfte) | 239 | 2.6 | 38 % | 71/126 | +24.4 R | -11.5 R | -0.05 R | -20.6 R |
-| 15 Min C: + EMA 200 + ADX>20 (1. Hälfte) | 141 | 1.6 | 43 % | 45/71 | +29.5 R | +2.8 R | +0.02 R | -34.4 R |
-| 15 Min C: + EMA 200 + ADX>20 (2. Hälfte) | 134 | 1.5 | 34 % | 32/74 | -1.5 R | -20.6 R | -0.15 R | -26.2 R |
-| 15 Min D: + EMA 200 + ADX>20 + VWAP (1. Hälfte) | 100 | 1.1 | 42 % | 34/51 | +21.2 R | +3.3 R | +0.03 R | -27.0 R |
-| 15 Min D: + EMA 200 + ADX>20 + VWAP (2. Hälfte) | 91 | 1.0 | 36 % | 20/50 | -0.9 R | -13.6 R | -0.15 R | -18.2 R |
-| 15 Min E: wie C, SL 2 x ATR (1. Hälfte) | 141 | 1.6 | 43 % | 45/71 | +29.5 R | +2.8 R | +0.02 R | -34.4 R |
-| 15 Min E: wie C, SL 2 x ATR (2. Hälfte) | 134 | 1.5 | 34 % | 32/74 | -1.5 R | -20.6 R | -0.15 R | -26.2 R |
-| 15 Min G: wie E, nur starke Signale (Osz. weiter als 0.5 von 0) (1. Hälfte) | 69 | 0.8 | 38 % | 21/39 | +5.4 R | -8.6 R | -0.12 R | -18.0 R |
-| 15 Min G: wie E, nur starke Signale (Osz. weiter als 0.5 von 0) (2. Hälfte) | 68 | 0.8 | 34 % | 12/39 | -8.5 R | -17.6 R | -0.26 R | -20.5 R |
-| 60 Min A: nur Two Pole Oscillator (1. Hälfte) | 87 | 1.0 | 32 % | 2/28 | -17.4 R | -25.4 R | -0.29 R | -28.2 R |
-| 60 Min A: nur Two Pole Oscillator (2. Hälfte) | 87 | 1.0 | 45 % | 8/31 | -1.3 R | -7.7 R | -0.09 R | -17.0 R |
-| 60 Min B: + EMA 200 Trend (1. Hälfte) | 60 | 0.7 | 33 % | 2/17 | -9.7 R | -15.1 R | -0.25 R | -19.3 R |
-| 60 Min B: + EMA 200 Trend (2. Hälfte) | 78 | 0.9 | 45 % | 8/28 | +0.2 R | -5.6 R | -0.07 R | -13.9 R |
-| 60 Min C: + EMA 200 + ADX>20 (1. Hälfte) | 38 | 0.4 | 39 % | 2/10 | -1.8 R | -5.0 R | -0.13 R | -9.4 R |
-| 60 Min C: + EMA 200 + ADX>20 (2. Hälfte) | 42 | 0.5 | 43 % | 4/17 | -4.8 R | -7.9 R | -0.19 R | -11.7 R |
-| 60 Min D: + EMA 200 + ADX>20 + VWAP (1. Hälfte) | 29 | 0.3 | 41 % | 2/7 | -1.5 R | -3.9 R | -0.14 R | -8.1 R |
-| 60 Min D: + EMA 200 + ADX>20 + VWAP (2. Hälfte) | 36 | 0.4 | 44 % | 4/14 | -1.7 R | -4.4 R | -0.12 R | -9.8 R |
-| 60 Min E: wie C, SL 2 x ATR (1. Hälfte) | 38 | 0.4 | 39 % | 2/10 | -1.8 R | -5.0 R | -0.13 R | -9.4 R |
-| 60 Min E: wie C, SL 2 x ATR (2. Hälfte) | 42 | 0.5 | 43 % | 4/17 | -4.8 R | -7.9 R | -0.19 R | -11.7 R |
-| 60 Min G: wie E, nur starke Signale (Osz. weiter als 0.5 von 0) (1. Hälfte) | 23 | 0.3 | 48 % | 1/7 | +0.4 R | -1.5 R | -0.07 R | -4.4 R |
-| 60 Min G: wie E, nur starke Signale (Osz. weiter als 0.5 von 0) (2. Hälfte) | 20 | 0.2 | 35 % | 2/8 | -3.5 R | -5.1 R | -0.26 R | -5.4 R |
+## Ist der Einstieg besser als Zufall? (ohne Kosten)
 
-## Letzte 60 Tage (alle Werte, gleicher Zeitraum)
+Gleiche Coins, Richtungen und Abstände, aber zufälliger Zeitpunkt (höchstens 30 Tage daneben).
 
-| Variante | Trades | pro Tag | Treffer | TP/SL | ohne Kosten | mit Kosten | Ø pro Trade | max. Rückgang |
-|---|---|---|---|---|---|---|---|---|
-| 15 Min A: nur Two Pole Oscillator | 453 | 7.5 | 46 % | 86/151 | +69.8 R | +33.7 R | +0.07 R | -26.7 R |
-| 15 Min B: + EMA 200 Trend | 346 | 5.8 | 48 % | 67/116 | +62.7 R | +34.8 R | +0.10 R | -18.0 R |
-| 15 Min C: + EMA 200 + ADX>20 | 216 | 3.6 | 49 % | 32/69 | +33.1 R | +17.9 R | +0.08 R | -15.0 R |
-| 15 Min D: + EMA 200 + ADX>20 + VWAP | 147 | 2.5 | 52 % | 20/49 | +27.3 R | +17.3 R | +0.12 R | -11.0 R |
-| 15 Min E: wie C, SL 2 x ATR | 216 | 3.6 | 49 % | 32/69 | +33.1 R | +17.9 R | +0.08 R | -15.0 R |
-| 15 Min G: wie E, nur starke Signale (Osz. weiter als 0.5 von 0) | 138 | 2.3 | 54 % | 17/37 | +27.4 R | +19.4 R | +0.14 R | -10.5 R |
-| 60 Min A: nur Two Pole Oscillator | 93 | 1.6 | 53 % | 7/14 | +10.6 R | +6.7 R | +0.07 R | -6.7 R |
-| 60 Min B: + EMA 200 Trend | 80 | 1.3 | 56 % | 7/13 | +11.1 R | +7.6 R | +0.10 R | -6.3 R |
-| 60 Min C: + EMA 200 + ADX>20 | 52 | 0.9 | 56 % | 4/9 | +5.2 R | +2.9 R | +0.06 R | -6.2 R |
-| 60 Min D: + EMA 200 + ADX>20 + VWAP | 40 | 0.7 | 58 % | 4/6 | +8.5 R | +6.6 R | +0.17 R | -3.6 R |
-| 60 Min E: wie C, SL 2 x ATR | 52 | 0.9 | 56 % | 4/9 | +5.2 R | +2.9 R | +0.06 R | -6.2 R |
-| 60 Min G: wie E, nur starke Signale (Osz. weiter als 0.5 von 0) | 26 | 0.4 | 42 % | 2/5 | -0.7 R | -2.1 R | -0.08 R | -4.3 R |
+| Einstieg | Trades | Treffer | Ø R | Summe R | USD | Profit-Faktor | max. Rückgang |
+|---|---|---|---|---|---|---|---|
+| Bot | 13372 | 69.9 % | +0.051 | +682 | +67'662 | 1.17 | 49 % |
+| Zufall 1 | 13298 | 68.0 % | +0.023 | +306 | +30'240 | 1.07 | 40 % |
+| Zufall 2 | 13309 | 68.3 % | +0.028 | +369 | +36'228 | 1.09 | 41 % |
+| Zufall 3 | 13311 | 68.5 % | +0.032 | +432 | +42'917 | 1.11 | 41 % |
+
+## Ausführung (ohne Kosten)
+
+| Fall | Trades | Treffer | Ø R | Summe R | USD | Profit-Faktor | max. Rückgang |
+|---|---|---|---|---|---|---|---|
+| wie der Bot rechnet | 13372 | 69.9 % | +0.051 | +682 | +67'662 | 1.17 | 49 % |
+| nur verspätete Meldungen (15 bis 30 Min alt) | 561 | 80.6 % | +0.209 | +117 | +11'620 | 2.07 | 7 % |
+| nur pünktliche Meldungen | 12811 | 69.4 % | +0.044 | +565 | +56'043 | 1.15 | 56 % |
+| Einstieg von Hand 15 Min nach Meldung | 12335 | 67.8 % | +0.046 | +570 | +55'917 | 1.15 | 77 % |
+
+## Weitere Kennzahlen
+
+| Kennzahl | ohne Kosten | mit 0.10 % |
+|---|---|---|
+| Sharpe | 1.58 | 0.20 |
+| Sortino | 2.72 | 0.31 |
+| Calmar | 1.53 | 0.05 |
+| Ø Gewinn USD | +49 | +45 |
+| Ø Verlust USD | -98 | -102 |
+| Kosten USD | 0 | 59345 |
+| Kosten in % der Brutto-Gewinne | 0 % | 13 % |
+| Trades pro Tag | 4.1 | 4.1 |
+
+Gleichzeitig offen: höchstens 9 Trades, zusammen 5.8 × Kontogrösse und 9.0 % Risiko.  
+Bei 5 % der Trades ist die Position auf die Kontogrösse begrenzt, das Risiko also kleiner als 100 USD.
