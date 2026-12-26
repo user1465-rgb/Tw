@@ -1,33 +1,5 @@
 {
  "active": {
-  "BTC/USD|BO2": {
-   "entry": 50342.78,
-   "ft": 1798191900,
-   "max_h": 72,
-   "of": "dagegen; Druck1h -8%; Druck4h -9%; OI4h +6.5%; LS 0.73",
-   "risk": 1417.6528278208104,
-   "rr": 3.0,
-   "side": "LONG",
-   "sl": 48925.127172179185,
-   "strat": "Trend-Ausbruch 2 Std.",
-   "t": 1798185600,
-   "tp": 54595.73848346243,
-   "tp1": 51406.019620865605
-  },
-  "ETH/USD|BO2": {
-   "entry": 1609.25,
-   "ft": 1798199100,
-   "max_h": 72,
-   "of": "passt; Druck1h +63%; Druck4h +46%; OI4h +20.6%; LS 0.74",
-   "risk": 47.44878658897468,
-   "rr": 3.0,
-   "side": "LONG",
-   "sl": 1561.8012134110254,
-   "strat": "Trend-Ausbruch 2 Std.",
-   "t": 1798192800,
-   "tp": 1751.596359766924,
-   "tp1": 1644.836589941731
-  },
   "ETH/USD|BO4": {
    "entry": 1609.25,
    "ft": 1798199100,
@@ -63,7 +35,10 @@
   ],
   "tried": 1798256745.000291
  },
- "night": [],
+ "night": [
+  "\u274c Stop-Loss erreicht: LONG BTC/USD (Trend-Ausbruch 2 Std.)\nEinstieg 50'342.8 \u2192 48'925.1  (-1.0 R)",
+  "\u274c Stop-Loss erreicht: LONG ETH/USD (Trend-Ausbruch 2 Std.)\nEinstieg 1'609.2 \u2192 1'561.8  (-1.0 R)"
+ ],
  "sent": [
   "BTC/USD|1797878700|SHORT",
   "QQQ (Nasdaq 100)|1797878700|LONG",
