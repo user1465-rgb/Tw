@@ -23,7 +23,11 @@ from strategy import analyze, fmt_price  # noqa: E402
 from trade import ZH, gran, allowed, follow, position, is_quiet, tp1_time  # noqa: E402
 
 STATE = os.path.join(os.path.dirname(__file__), "..", "state", "state.json")
-MAX_AGE = 40 * 60   # aeltere Signale (z. B. wenn GitHub einen Lauf verspaetet) nicht mehr senden
+MAX_AGE = C.SIGNAL_MAX_ALTER_MIN * 60
+
+
+class Abgelehnt(RuntimeError):
+    """Telegram nimmt genau diese Nachricht nie an (z. B. zu lang)."""
 
 
 def send(text):
@@ -41,7 +45,31 @@ def send(text):
         with urllib.request.urlopen(req, timeout=30) as r:
             r.read()
     except urllib.error.HTTPError as e:
-        raise RuntimeError(f"Telegram lehnt ab ({e.code}): {e.read().decode()[:200]}") from None
+        art = Abgelehnt if e.code == 400 else RuntimeError
+        raise art(f"Telegram lehnt ab ({e.code}): {e.read().decode()[:200]}") from None
+
+
+def notify(st, text):
+    """Nachricht in den Ausgang legen und senden. Faellt Telegram aus, bleibt sie dort bis zum naechsten Durchlauf."""
+    st.setdefault("ausgang", []).append(dict(t=int(time.time()), text=text))
+    flush(st)
+
+
+def flush(st):
+    """Ausgang der Reihe nach senden. Beim ersten Fehler aufhoeren, damit die Reihenfolge bleibt."""
+    aus = st.setdefault("ausgang", [])
+    while aus:
+        m = aus[0]
+        spaet = time.time() - m["t"] > C.SIGNAL_MAX_ALTER_MIN * 60
+        try:
+            send((f"⏰ Verspätet (Telegram war nicht erreichbar), Stand {local(m['t'])} Uhr. Kurse sind nicht mehr aktuell.\n\n"
+                  if spaet else "") + m["text"])
+        except Abgelehnt as e:
+            print(f"Nachricht verworfen: {e}")
+        except Exception as e:  # noqa: BLE001
+            print(f"Telegram nicht erreichbar, {len(aus)} Nachrichten warten: {e}")
+            return
+        aus.pop(0)
 
 
 def local(ts):
@@ -127,6 +155,8 @@ def save_state(st):
 def fetch(kind, sym):
     if kind == "crypto":
         bars = data.closed_only(data.coinbase(sym, pages=6 * C.TIMEFRAME_MIN // 15))
+        if not bars or time.time() - bars[-1]["t"] - gran() > 45 * 60:
+            raise RuntimeError("Kurse veraltet")
     else:
         bars = data.closed_only(data.stock(sym, "60d"))
     return data.resample(bars, kind, C.TIMEFRAME_MIN)
@@ -145,7 +175,31 @@ def main():
         return
 
     st = load_state()
+    try:
+        check(st, now)
+    finally:
+        save_state(st)      # auch nach einem Fehler: sonst kaemen Meldungen beim naechsten Mal doppelt
+
+
+def outage(st, name, ok, quiet):
+    """Warnen, wenn ein Markt laenger keine frischen Kurse liefert, und melden, wenn sie wieder da sind."""
+    n = st.setdefault("ausfall", {})
+    k = 0 if ok else n.get(name, 0) + 1
+    text = None
+    if k == C.AUSFALL_NACH:
+        text = f"⚠️ {name}: seit etwa einer Stunde keine frischen Kurse. Offene Trades bitte selbst im Auge behalten."
+    elif ok and n.get(name, 0) >= C.AUSFALL_NACH:
+        text = f"✅ {name}: Kurse sind wieder da."
+    n[name] = k
+    if text and quiet:
+        st["night"].append(text)
+    elif text:
+        notify(st, text)
+
+
+def check(st, now):
     errors = 0
+    flush(st)
     news.refresh(st)
 
     # Wochenbericht: Sonntag 18 Uhr (Zuerich)
@@ -155,11 +209,11 @@ def main():
         part = ""
         for line in journal.weekly_report(now).split("\n"):   # Telegram erlaubt max. 4096 Zeichen pro Nachricht
             if len(part) + len(line) > 3500:
-                send(part)
+                notify(st, part)
                 part = ""
             part += line + "\n"
         if part.strip():
-            send(part)
+            notify(st, part)
         st["last_report"] = week
 
     brake = journal.losses_today(now) >= C.MAX_LOSSES_PER_DAY
@@ -169,7 +223,7 @@ def main():
     quiet = is_quiet(now)
     night = st.setdefault("night", [])     # Meldungen aus der Nachtruhe, werden um 07:00 gesammelt geschickt
     if night and not quiet:
-        send("🌙 Über Nacht passiert:\n\n" + "\n\n".join(night))
+        notify(st, "🌙 Über Nacht passiert:\n\n" + "\n\n".join(night))
         night.clear()
     closed_now, not_closed = [], []
     markets = [(n, "crypto", s) for n, s in C.CRYPTO.items()] + [(n, "stock", s) for n, s in C.STOCKS.items()]
@@ -191,7 +245,9 @@ def main():
         except Exception as e:  # noqa: BLE001
             print(f"{name}: {e}")
             errors += 1
+            outage(st, name, False, quiet)
             continue
+        outage(st, name, True, quiet)
         if len(bars) < 300:
             print(f"{name}: zu wenige Kerzen ({len(bars)})")
             continue
@@ -211,7 +267,7 @@ def main():
                         if quiet:
                             night.append(result_text(key, a, res))
                         else:
-                            send(result_text(key, a, res))
+                            notify(st, result_text(key, a, res))
                     print(f"{key}: Trade beendet {res['reason']} {res['r']:+.2f} R")
                     label = {"tpo": "", "bo": " (Ausbruch)", "bo1": " (Ausbruch 1h)", "bo2": " (Ausbruch 2h)", "bo4": " (Ausbruch 4h)"}[strat]
                     journal.add(name + label, kind, a, res)
@@ -219,7 +275,7 @@ def main():
                     if not brake and journal.losses_today(now) >= C.MAX_LOSSES_PER_DAY:
                         brake = True
                         if not quiet:
-                            send(f"🛑 Tagesbremse: {C.MAX_LOSSES_PER_DAY} Verluste heute. Bis morgen keine neuen Signale.")
+                            notify(st, f"🛑 Tagesbremse: {C.MAX_LOSSES_PER_DAY} Verluste heute. Bis morgen keine neuen Signale.")
                 else:
                     if a.get("tp1") and not a.get("tp1_done") and tp1_time(bars, a) is not None:
                         a["tp1_done"] = True
@@ -230,7 +286,7 @@ def main():
                         if quiet:
                             night.append(msg)
                         else:
-                            send(msg)
+                            notify(st, msg)
                     print(f"{key}: Trade läuft noch")
                     continue
                 if strat not in C.CRYPTO_STRATS and kind == "crypto":
@@ -270,7 +326,7 @@ def main():
                 if strat == "tpo" and not allowed(sg, kind):
                     continue
                 of = orderflow.fetch(sym) if kind == "crypto" else None
-                send(signal_text(name, kind, sg, of=of))
+                notify(st, signal_text(name, kind, sg, of=of))
                 print(f"{key}: Signal {sg['side']} gesendet")
                 st["sent"].append(dkey)
                 act = {k: sg[k] for k in ("side", "entry", "sl", "tp", "risk", "t", "rr", "strat")}
@@ -300,7 +356,7 @@ def main():
         if not_closed:
             lines += ["", "Kurs nicht abrufbar, bitte selbst prüfen: " + ", ".join(k.split("|")[0] for k in not_closed)]
         lines.append("Ab jetzt bis 07:00 keine neuen Signale.")
-        send("\n".join(lines))
+        notify(st, "\n".join(lines))
         st["closed_day"] = today
 
     # 22:00: Tageszusammenfassung
@@ -314,10 +370,9 @@ def main():
                         f"SL {fmt_price(a['sl'])}, TP {fmt_price(a['tp'])}")
         else:
             txt += "\n\nKeine offenen Trades."
-        send(txt)
+        notify(st, txt)
         st["daily_day"] = today
 
-    save_state(st)
     if errors == len(markets):
         raise SystemExit("Alle Datenabrufe fehlgeschlagen")
 

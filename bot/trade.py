@@ -47,7 +47,7 @@ def follow(bars, sig, kind, start=None):
     start_t = sig.get("ft", sig["t"])      # ab welcher Kerze verfolgt wird (Ausbruch: Ende der 1-Std.-Kerze)
     max_h = sig.get("max_h", C.CRYPTO_MAX_HOURS)
     idx = [i for i, b in enumerate(bars) if b["t"] > start_t]
-    for n, i in enumerate(idx, start=1):
+    for i in idx:
         b = bars[i]
         if kind == "stock" and session_key(b["t"], kind) != key:
             prev = bars[i - 1]
@@ -58,7 +58,7 @@ def follow(bars, sig, kind, start=None):
             return _res("SL", sig["sl"], sig, b["t"])
         if hit_tp:
             return _res("TP", sig["tp"], sig, b["t"])
-        if kind == "crypto" and n * C.TIMEFRAME_MIN >= max_h * 60:
+        if kind == "crypto" and b["t"] - start_t >= max_h * 3600:      # echte Zeit, auch bei Datenluecken
             return _res("ZEIT", b["c"], sig, b["t"])
         if kind == "stock":
             ny = datetime.fromtimestamp(b["t"] + gran(), tz=timezone.utc).astimezone(NY)
@@ -91,7 +91,7 @@ def _walk(bars, sig):
     t1 = None
     stop = sig["sl"]
     idx = [i for i, b in enumerate(bars) if b["t"] > start_t]
-    for n, i in enumerate(idx, start=1):
+    for i in idx:
         b = bars[i]
         if (b["l"] <= stop) if long else (b["h"] >= stop):
             if t1 is None:
@@ -102,7 +102,7 @@ def _walk(bars, sig):
             stop = sig["entry"]
         if t1 is not None and ((b["h"] >= sig["tp"]) if long else (b["l"] <= sig["tp"])):
             return t1, dict(reason="TP2", price=sig["tp"], r=share * R(sig["tp1"]) + (1 - share) * R(sig["tp"]), t=b["t"])
-        if n * C.TIMEFRAME_MIN >= max_h * 60:
+        if b["t"] - start_t >= max_h * 3600:
             done = share * R(sig["tp1"]) if t1 is not None else 0.0
             rest = (1 - share) if t1 is not None else 1.0
             return t1, dict(reason="ZEIT", price=b["c"], r=done + rest * R(b["c"]), t=b["t"])

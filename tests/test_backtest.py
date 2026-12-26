@@ -125,6 +125,10 @@ class Regeln(unittest.TestCase):
         r = trade.follow([self._bar(900 * i, 100.5, 99.5, 100.4) for i in range(1, 400)], self._sig(), "crypto")
         self.assertEqual((r["reason"], r["t"]), ("ZEIT", 900 * 288))
 
+    def test_zeitlimit_zaehlt_stunden_auch_mit_datenluecke(self):
+        bars = [self._bar(900 * i, 100.5, 99.5, 100.4) for i in range(1, 400) if not 50 < i < 150]
+        self.assertEqual(trade.follow(bars, self._sig(), "crypto")["t"], 900 * 288)
+
     def test_ruhezeit_im_winter_und_sommer(self):
         ts = lambda *a: datetime(*a, tzinfo=timezone.utc).timestamp()  # noqa: E731
         self.assertFalse(trade.is_quiet(ts(2026, 1, 15, 20, 30)))   # 21:30 Zuerich
@@ -137,6 +141,85 @@ class Regeln(unittest.TestCase):
         self.assertEqual((p["notional"], p["risk_usd"], p["capped"]), (10_000, 50.0, True))
 
 
+class Zuverlaessigkeit(unittest.TestCase):
+    """Was passiert, wenn Telegram oder die Kurse ausfallen."""
+
+    def setUp(self):
+        d = tempfile.TemporaryDirectory()
+        self.addCleanup(d.cleanup)
+        for obj, attr, neu in ((run, "STATE", d.name + "/state.json"), (journal, "PATH", d.name + "/trades.csv"),
+                               (run.time, "time", lambda: self.now), (run.news, "refresh", lambda s: None),
+                               (run.orderflow, "fetch", lambda s: None), (run, "send", self.send), (run, "fetch", self.fetch)):
+            p = mock.patch.object(obj, attr, neu)
+            p.start()
+            self.addCleanup(p.stop)
+        self.now = int(datetime(2026, 1, 15, 12, 0, 45, tzinfo=timezone.utc).timestamp())
+        self.telegram_ok, self.kurse_ok, self.gesendet = True, True, []
+
+    def send(self, text):
+        if not self.telegram_ok:
+            raise OSError("Telegram weg")
+        self.gesendet.append(text)
+
+    def fetch(self, kind, sym):
+        if not self.kurse_ok:
+            raise RuntimeError("weg")
+        return [dict(t=self.now // 900 * 900 - 900 * i, o=100, h=103, l=99.5, c=100, v=1) for i in range(400, 0, -1)]
+
+    def lauf(self):
+        with contextlib.redirect_stdout(io.StringIO()), mock.patch.object(data, "coinbase", lambda *a, **k: []), \
+                contextlib.suppress(SystemExit):
+            run.main()
+        self.now += 900
+
+    def trades_oeffnen(self):
+        a = dict(side="LONG", entry=100.0, sl=98.0, tp=101.0, risk=2.0, t=self.now // 900 * 900 - 4500, max_h=72, strat="x", rr=0.5)
+        run.save_state(dict(active={"BTC/USD|BO1": a, "ETH/USD|BO1": a}, sent=[]))
+
+    def test_telegram_ausfall_ergibt_keine_doppelten_meldungen(self):
+        self.trades_oeffnen()
+        self.telegram_ok = False
+        self.lauf()
+        self.telegram_ok = True
+        self.lauf()
+        self.lauf()
+        self.assertEqual(len(journal.load()), 2)
+        self.assertEqual(sum("Take-Profit" in x for x in self.gesendet), 2)
+        self.assertTrue(all("Verspätet" in x for x in self.gesendet))
+
+    def test_absturz_mitten_im_lauf_speichert_den_zustand(self):
+        self.trades_oeffnen()
+        echt = journal.add
+        aufrufe = []
+
+        def add(*a):
+            aufrufe.append(a)
+            if len(aufrufe) == 2:
+                raise RuntimeError("kaputt")
+            echt(*a)
+
+        with mock.patch.object(journal, "add", add):
+            with self.assertRaises(RuntimeError):
+                self.lauf()
+        self.assertEqual(list(run.load_state()["active"]), ["ETH/USD|BO1"])
+
+    def test_warnung_bei_kursausfall_genau_einmal(self):
+        self.kurse_ok = False
+        for _ in range(8):
+            self.lauf()
+        self.assertEqual(sum("keine frischen Kurse" in x for x in self.gesendet), len(C.CRYPTO))
+        self.kurse_ok = True
+        self.lauf()
+        self.assertEqual(sum("wieder da" in x for x in self.gesendet), len(C.CRYPTO))
+
+    def test_usd_mit_echter_positionsgroesse_und_kosten(self):
+        a = dict(side="LONG", entry=100.0, sl=99.5, tp=100.25, risk=0.5, t=self.now)
+        journal.add("BTC/USD", "crypto", a, dict(reason="SL", price=99.5, r=-1.0, t=self.now))
+        vor, nach = journal.usd(journal.load())
+        self.assertAlmostEqual(vor, -50.0)            # Position auf Kontogroesse begrenzt: 50 statt 100 USD
+        self.assertAlmostEqual(nach, -65.0)
+
+
 class Kosten(unittest.TestCase):
     T = dict(side="LONG", entry=100.0, fill=101.0, risk=2.0, sl=98.0, tp=101.0)
 
@@ -144,6 +227,14 @@ class Kosten(unittest.TestCase):
         self.assertAlmostEqual(backtest.result(self.T)[0], 0.5)
         self.assertAlmostEqual(backtest.result(self.T, 0.1)[0], 0.45)
         self.assertAlmostEqual(backtest.result(self.T, 0.1)[1], 45.0)
+
+    def test_funding_long_zahlt_short_bekommt(self):
+        saetze = {"BTC/USD": [(0, 0.0001), (28800, 0.0003), (57600, 0.0001)]}
+        long, short = (dict(self.T, coin="BTC/USD", side=s, gemeldet=900, ende=30000) for s in ("LONG", "SHORT"))
+        backtest.add_funding([long, short], saetze)
+        self.assertAlmostEqual(long["funding"], 0.03)
+        self.assertAlmostEqual(short["funding"], -0.03)
+        self.assertAlmostEqual(backtest.result(long, 0.1)[0], 0.5 - 0.0013 * 100 / 2)
 
     def test_stop_mit_kurssprung(self):
         bar = dict(t=900, o=97.0, h=97.5, l=96.0, c=97.0)

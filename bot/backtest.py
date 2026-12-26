@@ -11,6 +11,7 @@ tests/test_backtest.py laesst den echten run.main() mit gestellter Uhr laufen un
 vergleicht die Trades. Nicht nachgebildet: News-Pause (kein historischer Kalender).
 """
 import argparse
+import bisect
 import csv
 import io
 import math
@@ -30,26 +31,61 @@ import strategy  # noqa: E402
 from trade import ZH, follow, is_quiet, position  # noqa: E402
 
 Q = 900                       # 15 Minuten, Takt des Live-Bots
-MAX_AGE = 40 * 60 - 45        # wie run.MAX_AGE; der Live-Bot prueft 45 s nach Kerzenschluss
-BINANCE = "https://s3-ap-northeast-1.amazonaws.com/data.binance.vision/data/spot"
-KOSTEN = (0.0, 0.05, 0.10, 0.20, 0.30, 0.50, 1.00)   # Prozent vom Positionswert, hin und zurueck
+MAX_AGE = C.SIGNAL_MAX_ALTER_MIN * 60 - 45   # wie run.MAX_AGE; der Live-Bot prueft 45 s nach Kerzenschluss
+ARCHIV = "https://s3-ap-northeast-1.amazonaws.com/data.binance.vision/data"
+KOSTEN = (0.0, 0.05, 0.10, 0.15, 0.30, 0.50, 1.30)   # Prozent vom Positionswert, hin und zurueck
 
 
 # ---------- Daten ----------
-def _binance_file(pfad, ordner):
+def _archiv(pfad, ordner):
+    """Zeilen einer Archivdatei, lokal zwischengespeichert."""
     lokal = os.path.join(ordner, os.path.basename(pfad))
     if not os.path.exists(lokal):
-        with urllib.request.urlopen(f"{BINANCE}/{pfad}", timeout=60) as r:
+        with urllib.request.urlopen(f"{ARCHIV}/{pfad}", timeout=60) as r:
             roh = r.read()
         with open(lokal, "wb") as f:
             f.write(roh)
     with zipfile.ZipFile(lokal) as z, z.open(z.namelist()[0]) as f:
         for r in csv.reader(io.TextIOWrapper(f)):
-            if not r[0].isdigit():
-                continue
-            t = int(r[0])
-            t = t // 1_000_000 if t > 10 ** 14 else t // 1000   # seit 2025 Mikrosekunden
-            yield dict(t=t, o=float(r[1]), h=float(r[2]), l=float(r[3]), c=float(r[4]), v=float(r[5]))
+            if r[0].isdigit():
+                yield r
+
+
+def _binance_file(pfad, ordner):
+    for r in _archiv(pfad, ordner):
+        t = int(r[0])
+        t = t // 1_000_000 if t > 10 ** 14 else t // 1000       # seit 2025 Mikrosekunden
+        yield dict(t=t, o=float(r[1]), h=float(r[2]), l=float(r[3]), c=float(r[4]), v=float(r[5]))
+
+
+def funding(coin, ab, ordner):
+    """Funding-Saetze der Binance-Futures als [(Zeit, Satz)], ab dem Zeitpunkt ab. Neueste Monate koennen fehlen."""
+    os.makedirs(ordner, exist_ok=True)
+    d, heute, out = datetime.fromtimestamp(ab, tz=timezone.utc), datetime.now(timezone.utc), []
+    jahr, monat = max((d.year, d.month), (2020, 1))
+    while (jahr, monat) < (heute.year, heute.month):
+        try:
+            for r in _archiv(f"futures/um/monthly/fundingRate/{coin}USDT/{coin}USDT-fundingRate-{jahr}-{monat:02d}.zip", ordner):
+                out.append((int(r[0]) // 1000, float(r[2])))
+        except urllib.error.HTTPError as e:
+            if e.code != 404:
+                raise
+        jahr, monat = (jahr + 1, 1) if monat == 12 else (jahr, monat + 1)
+    return sorted(out)
+
+
+def add_funding(trades, saetze):
+    """Funding je Trade in % vom Positionswert (positiv = kostet). Ohne Daten: 0.01 % je 8 Std. fuer beide Seiten (vorsichtig)."""
+    zeiten = {m: [t for t, _ in s] for m, s in saetze.items()}
+    for t in trades:
+        s, z = saetze[t["coin"]], zeiten[t["coin"]]
+        a, b = t["gemeldet"], t["ende"]
+        if z and z[0] <= a and b <= z[-1] + 28800:
+            x = sum(r for _, r in s[bisect.bisect_left(z, a):bisect.bisect_left(z, b)])
+            t["funding"] = 100 * x * (1 if t["side"] == "LONG" else -1)
+        else:
+            t["funding"] = 0.01 * (b // 28800 - a // 28800)
+    return trades
 
 
 def binance(coin, von, ordner):
@@ -60,9 +96,9 @@ def binance(coin, von, ordner):
     heute = datetime.now(timezone.utc)
     dateien = []
     while (jahr, monat) < (heute.year, heute.month):
-        dateien.append(f"monthly/klines/{sym}/15m/{sym}-15m-{jahr}-{monat:02d}.zip")
+        dateien.append(f"spot/monthly/klines/{sym}/15m/{sym}-15m-{jahr}-{monat:02d}.zip")
         jahr, monat = (jahr + 1, 1) if monat == 12 else (jahr, monat + 1)
-    dateien += [f"daily/klines/{sym}/15m/{sym}-15m-{heute:%Y-%m}-{d:02d}.zip" for d in range(1, heute.day)]
+    dateien += [f"spot/daily/klines/{sym}/15m/{sym}-15m-{heute:%Y-%m}-{d:02d}.zip" for d in range(1, heute.day)]
     rows, fehlt = {}, []
     for p in dateien:
         try:
@@ -176,7 +212,10 @@ def delayed(trades, markets, minuten=15):
 
 # ---------- Auswertung ----------
 def result(t, kosten=0.0):
-    """Netto-Ergebnis eines Trades: (R, USD). kosten = Prozent vom Positionswert, hin und zurueck."""
+    """Netto-Ergebnis eines Trades: (R, USD). kosten = Prozent vom Positionswert, hin und zurueck.
+
+    Funding (falls mit add_funding eingetragen) zaehlt nur zusammen mit Kosten."""
+    kosten += t.get("funding", 0.0) if kosten else 0.0
     sg = 1 if t["side"] == "LONG" else -1
     move = (t["fill"] - t["entry"]) * sg - kosten / 100 * t["entry"]
     return move / t["risk"], move * position(t)["qty"]
@@ -204,7 +243,7 @@ def stats(trades, kosten=0.0):
     m = sum(reihe) / n
     sd = math.sqrt(sum((x - m) ** 2 for x in reihe) / n)
     down = math.sqrt(sum(min(x, 0) ** 2 for x in reihe) / n)
-    gebuehr = sum(kosten / 100 * position(t)["notional"] for t in trades)
+    gebuehr = sum((kosten + (t.get("funding", 0.0) if kosten else 0)) / 100 * position(t)["notional"] for t in trades)
     brutto = sum(max(result(t)[1], 0) for t in trades)
     return dict(n=len(trades), win=100 * len(win) / len(trades), avg_r=sum(r) / len(r), sum_r=sum(r),
                 usd=sum(usd), pf=sum(win) / -sum(loss) if sum(loss) else math.inf, dd=100 * dd,
@@ -291,11 +330,11 @@ def row(name, s):
             f"{s['pf']:.2f} | {rueck} |")
 
 
-def report(markets, quelle):
-    tr = simulate(markets)
+def report(markets, quelle, saetze):
+    tr = add_funding(simulate(markets), saetze)
     if not tr:
         raise SystemExit("Keine Trades im Zeitraum")
-    k = C.COST_PCT["crypto"]
+    k = C.KOSTEN_FUTURES
     d = lambda ts: datetime.fromtimestamp(ts, tz=timezone.utc)  # noqa: E731
     L = ["# Backtest der aktiven Strategie", "",
          f"Quelle: {quelle}, Signale {d(tr[0]['signal']):%d.%m.%Y} bis {d(tr[-1]['signal']):%d.%m.%Y}, "
@@ -303,7 +342,7 @@ def report(markets, quelle):
          f"Regeln aus `bot/config.py`: {', '.join(x.upper() for x in C.CRYPTO_STRATS)}. "
          "Gerechnet wird mit demselben Code wie im Live-Bot.  ",
          "R = Vielfaches des Risikos. USD = Konto 10'000 ohne Zinseszins, Position höchstens so gross wie das Konto.  ",
-         "Nicht enthalten: News-Pause, Funding. Rückgang = vom höchsten Kontostand bis zum tiefsten danach.", "",
+         "Zu allen Kosten über 0 % kommt das echte Funding dazu. Nicht enthalten: News-Pause. Rückgang = vom höchsten Kontostand bis zum tiefsten danach.", "",
          "## Kosten (hin und zurück, in % vom Positionswert)", "", HEAD.format("Kosten")]
     for x in KOSTEN:
         L.append(row(f"{x:.2f} %", stats(tr, x)))
@@ -312,7 +351,7 @@ def report(markets, quelle):
     L += ["", f"95-%-Bereich pro Trade: ohne Kosten {lo0:+.3f} bis {hi0:+.3f} R, mit {k:.2f} % Kosten {lo:+.3f} bis {hi:+.3f} R.", ""]
     L += [f"## Einzeln (Kosten {k:.2f} %)", "", HEAD.format("Strategie")]
     for s in C.CRYPTO_STRATS:
-        L.append(row(f"{s.upper()} allein", stats(simulate(markets, [s]), k)))
+        L.append(row(f"{s.upper()} allein", stats(add_funding(simulate(markets, [s]), saetze), k)))
     L.append(row("alle zusammen", stats(tr, k)))
     for titel, f in (("Coin", lambda t: t["coin"]), ("Richtung", lambda t: t["side"]),
                      ("Jahr", lambda t: str(d(t["signal"]).year))):
@@ -324,12 +363,9 @@ def report(markets, quelle):
           "Gleiche Coins, Richtungen und Abstände, aber zufälliger Zeitpunkt (höchstens 30 Tage daneben).", "", HEAD.format("Einstieg")]
     L.append(row("Bot", stats(tr)))
     for i in (1, 2, 3):
-        L.append(row(f"Zufall {i}", stats(random_entries(tr, markets, i))))
-    spaet = [t for t in tr if t["gemeldet"] > t["signal"]]
+        L.append(row(f"Zufall {i}", stats(add_funding(random_entries(tr, markets, i), saetze))))
     L += ["", "## Ausführung (ohne Kosten)", "", HEAD.format("Fall"),
           row("wie der Bot rechnet", stats(tr)),
-          row("nur verspätete Meldungen (15 bis 30 Min alt)", stats(spaet)),
-          row("nur pünktliche Meldungen", stats([t for t in tr if t["gemeldet"] == t["signal"]])),
           row("Einstieg von Hand 15 Min nach Meldung", stats(delayed(tr, markets)))]
     n, v, r = exposure(tr)
     s0, s1 = stats(tr), stats(tr, k)
@@ -360,7 +396,8 @@ def main():
         else:
             markets[name] = data.closed_only(data.coinbase(prod, days=a.tage))
         print(name, len(markets[name]), "Kerzen")
-    txt = report(markets, a.quelle)
+    saetze = {m: funding(m.split("/")[0], b[0]["t"], a.ordner) for m, b in markets.items()}
+    txt = report(markets, a.quelle, saetze)
     ziel = a.ausgabe or ("backtest/ergebnis.md" if a.quelle == "binance" else "backtest/ergebnis_coinbase.md")
     os.makedirs(os.path.dirname(ziel) or ".", exist_ok=True)
     with open(ziel, "w") as f:
