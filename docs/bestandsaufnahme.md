@@ -1,6 +1,6 @@
 # Tw-Bot: Bestandsaufnahme und Umsetzungsplan
 
-Die aktive Strategie hat ohne Kosten einen kleinen Vorteil. Schon 0,10 % Kosten pro Trade (kaufen und verkaufen zusammen) brauchen ihn auf. Seit 2023 ist sie damit im Minus. Stand: 26. Dezember 2026, am Live-Bot ist nichts geändert.
+Die aktive Strategie hat ohne Kosten einen kleinen Vorteil. Schon 0,10 % Kosten pro Trade (kaufen und verkaufen zusammen) brauchen ihn auf. Seit 2023 ist sie damit im Minus. Stand: 26. Dezember 2026, am Live-Bot ist nichts geändert. Die Fortsetzung steht in [`phase3-8.md`](phase3-8.md).
 
 ## Ergebnis des neuen Backtests
 

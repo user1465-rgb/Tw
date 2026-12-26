@@ -44,11 +44,18 @@ class Bars:
         return self.t + self.sek
 
 
-def _rows(pfad):
-    with zipfile.ZipFile(pfad) as z, z.open(z.namelist()[0]) as f:
+def zeilen(datei):
+    """Zeilen einer gezippten Archiv-CSV ohne Kopfzeile."""
+    with zipfile.ZipFile(datei) as z, z.open(z.namelist()[0]) as f:
         for r in csv.reader(io.TextIOWrapper(f)):
-            if r and r[0].isdigit():
+            if r and r[0][:1].isdigit():
                 yield r
+
+
+def sekunden(x):
+    """Zeitstempel in Milli- oder (seit 2025) Mikrosekunden -> Sekunden."""
+    x = int(x)
+    return x // 1_000_000 if x > 10 ** 14 else x // 1000
 
 
 def load(coin):
@@ -59,13 +66,11 @@ def load(coin):
         return Bars(*(d[k] for k in "tohlcvb"), M15), d["ft"], d["fr"]
     rows = {}
     for p in glob.glob(os.path.join(ORDNER, "raw", f"{coin}USDT-15m-*.zip")):
-        for r in _rows(p):
-            t = int(r[0])
-            t = t // 1_000_000 if t > 10 ** 14 else t // 1000
-            rows[t] = [float(x) for x in r[1:6]] + [float(r[9])]
+        for r in zeilen(p):
+            rows[sekunden(r[0])] = [float(x) for x in r[1:6]] + [float(r[9])]
     t = np.array(sorted(rows))
     a = np.array([rows[x] for x in t])
-    f = sorted((int(r[0]) // 1000, float(r[2])) for p in glob.glob(os.path.join(ORDNER, "fund", f"{coin}USDT-*.zip")) for r in _rows(p))
+    f = sorted((sekunden(r[0]), float(r[2])) for p in glob.glob(os.path.join(ORDNER, "fund", f"{coin}USDT-*.zip")) for r in zeilen(p))
     ft, fr = np.array([x[0] for x in f]), np.array([x[1] for x in f])
     np.savez(npz, t=t, o=a[:, 0], h=a[:, 1], l=a[:, 2], c=a[:, 3], v=a[:, 4], b=a[:, 5], ft=ft, fr=fr)
     return load(coin)
@@ -102,12 +107,12 @@ def quiet(ts):
 
 # ---------- Trades ----------
 @njit(cache=True)
-def _walk(t, o, h, l, c, i0, side, entry, sl, tp, teil, trail, trail_ab, be, nmax, takt):
+def _walk(o, h, l, c, i0, side, entry, sl, tp, teil, trail, trail_ab, be, nmax, zieh):
     """Ein Trade ab Kerze i0. Rueckgabe: letzte Kerze, Erloes je Einheit (gewichtet), Grund.
 
     teil: Kursziel fuer die halbe Position (0 = keins). trail: Abstand des nachgezogenen Stops (0 = keiner),
     aktiv ab Kurs trail_ab. be: Stop nach dem Teilgewinn auf den Einstieg.
-    takt: Stop nur alle so viele Sekunden nachziehen (Kerzenschluss der Zeitebene), 0 = alle 15 Minuten.
+    zieh: je Kerze, ob der Stop an ihrem Ende nachgezogen werden darf (siehe trades).
     """
     stop, best, rest, erl, aktiv = sl, entry, 1.0, 0.0, trail_ab == 0
     n = len(o)
@@ -124,14 +129,14 @@ def _walk(t, o, h, l, c, i0, side, entry, sl, tp, teil, trail, trail_ab, be, nma
         best = max(best, h[i]) if side > 0 else min(best, l[i])
         if not aktiv and ((best >= trail_ab) if side > 0 else (best <= trail_ab)):
             aktiv = True
-        if trail > 0 and aktiv and (takt == 0 or (t[i] + 900) % takt == 0):
+        if trail > 0 and aktiv and zieh[i]:
             stop = max(stop, best - trail) if side > 0 else min(stop, best + trail)
     i = min(i0 + nmax, n) - 1
     return i, erl + rest * c[i], 3 if i0 + nmax <= n else 0
 
 
 @njit(cache=True)
-def _run(t, o, h, l, c, ft, fr, start, side, atr, struktur, mitte, ex, max_sek, takt):
+def _run(t, o, h, l, c, ft, fr, start, side, atr, struktur, mitte, ex, max_sek, zieh):
     """Signale nacheinander abarbeiten, hoechstens ein offener Trade. ex = Ausstiegsmodell (siehe EXITS)."""
     sl_atr, tp_r, teil_r, trail_atr, trail_r, mit_struktur, mit_mitte = ex
     n = len(start)
@@ -152,8 +157,8 @@ def _run(t, o, h, l, c, ft, fr, start, side, atr, struktur, mitte, ex, max_sek, 
             tp = mitte[j]
             if not (tp - e) * s >= 0.5 * d:                 # zu wenig Platz bis zum Ziel
                 continue
-        i, x, grund = _walk(t, o, h, l, c, i0, s, e, sl, tp, e + s * teil_r * d if teil_r > 0 else 0.0,
-                            trail_atr * a, e + s * trail_r * d if trail_r > 0 else 0.0, True, nmax, takt)
+        i, x, grund = _walk(o, h, l, c, i0, s, e, sl, tp, e + s * teil_r * d if teil_r > 0 else 0.0,
+                            trail_atr * a, e + s * trail_r * d if trail_r > 0 else 0.0, True, nmax, zieh)
         if grund == 0:
             break
         a0, a1 = np.searchsorted(ft, t[i0]), np.searchsorted(ft, t[i] + 1)
@@ -181,10 +186,16 @@ EXITS = {
 EXIT_MITTE = {"G Struktur, Ziel Mitte": (1.5, 0, 0, 0, 0, 1, 1)}
 
 
-def trades(b, fund, sig, ex, max_h, ruhe=True, takt=0, warten=0):
+def trades(b, fund, sig, ex, max_h, ruhe=True, takt=0, warten=0, von_hand=False):
     """sig: dict mit zeit (Kerzenschluss), side, atr, struktur, mitte (Arrays gleicher Laenge, nach Zeit sortiert).
 
-    warten: Sekunden zwischen Meldung und Einstieg (Handel von Hand)."""
+    takt: Stop nur alle so viele Sekunden nachziehen (Kerzenschluss der Zeitebene), 0 = alle 15 Minuten.
+    warten: Sekunden zwischen Meldung und Einstieg (Handel von Hand).
+    von_hand: Stop in der Ruhezeit nicht nachziehen, sondern erst um 07:00."""
+    zieh = (b.ende % takt == 0) if takt else np.ones(len(b.t), bool)
+    if von_hand:
+        q = quiet(b.ende)
+        zieh = (zieh & ~q) | (~q & np.r_[False, q[:-1]])
     ok = ~quiet(sig["zeit"]) if ruhe else np.ones(len(sig["zeit"]), bool)
     ok &= np.isfinite(sig["atr"])
     z = sig["zeit"][ok] + warten
@@ -195,7 +206,7 @@ def trades(b, fund, sig, ex, max_h, ruhe=True, takt=0, warten=0):
     r = _run(b.t, b.o, b.h, b.l, b.c, *fund, i0[da], sig["side"][idx].astype(np.int64), sig["atr"][idx],
              np.nan_to_num(sig["struktur"][idx]) if "struktur" in sig else leer,
              np.nan_to_num(sig["mitte"][idx]) if "mitte" in sig else leer,
-             tuple(float(x) for x in ex), int(max_h * 3600), int(takt))
+             tuple(float(x) for x in ex), int(max_h * 3600), zieh)
     r[:, 9] = idx[r[:, 9].astype(int)] if len(r) else r[:, 9]                    # Zeiger auf das Signal
     return r
 

@@ -35,6 +35,7 @@ Ergebnis: [`backtest/ergebnis.md`](backtest/ergebnis.md) (Binance ab 2018) und
 Neu rechnen: *Actions → Backtest → Run workflow*. Tests: `python3 -m unittest discover tests`.
 
 Regeln, gefundene Fehler und Plan: [`docs/bestandsaufnahme.md`](docs/bestandsaufnahme.md).
+Ergebnisse der neuen Strategien: [`docs/phase3-8.md`](docs/phase3-8.md).
 
 ## Einrichten (Schritt für Schritt, geht auf iPad/iPhone im Browser)
 

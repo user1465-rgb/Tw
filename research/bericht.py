@@ -49,6 +49,7 @@ def job(coin):
             sig, ex = S.heute(k, KANDIDAT["n"]), trail(KANDIDAT["sl"], KANDIDAT["trail"])
             for w in (15, 60):
                 lauf(("spaet", w, h), sig, ex, h, warten=w * 60)
+            lauf(("hand", h), sig, ex, h, warten=900, von_hand=True)
         for name, (fn, grid) in S.NEU.items():
             for p in grid:
                 lauf(("neu", name, h, str(p)), fn(k, **p), F3, h)
@@ -99,6 +100,7 @@ def main():
           zeile("7 andere Coins, 2018–2022", neu, E.GEGENPROBE, b=T1),
           zeile("Einstieg 15 Min später", [("spaet", 15, h) for h in KANDIDAT["stunden"]], a=T1),
           zeile("Einstieg 60 Min später", [("spaet", 60, h) for h in KANDIDAT["stunden"]], a=T1),
+          zeile("von Hand: 15 Min später, nachts kein Nachziehen", [("hand", h) for h in KANDIDAT["stunden"]], a=T1),
           zeile("Kosten 0.30 %", neu, a=T1, kosten=0.30),
           zeile(f"Spot, nur Long, {E.C.KOSTEN_SPOT:.1f} %", neu, a=T1, spot=True),
           zeile("Spot, nur Long, 2018–2022", neu, b=T1, spot=True)]
