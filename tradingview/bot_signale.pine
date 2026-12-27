@@ -1,26 +1,35 @@
 //@version=6
-// Tw Bot-Signale: zeichnet die Swing-Signale des Telegram-Bots in den Chart (Einstieg, Stop-Loss, Ziel).
+// Tw Bot-Signale: zeichnet die Daytrading-Signale des Telegram-Bots in den Chart (Einstieg, Stop-Loss, Ziel).
 // Handelt nicht. Massgebend ist immer die Telegram-Meldung.
-// Chart: COINBASE:BTCUSD, COINBASE:ETHUSD oder COINBASE:SOLUSD, am besten 1 Stunde (auch 15 oder 30 Minuten).
-// Regeln wie in bot/config.py (SWING), bot/strategy.py, bot/trade.py und bot/run.py. Dort etwas geaendert? Hier nachziehen.
-// Stand: Swing-Ausbruch mit Volumen auf 24-, 12- und 8-Std.-Kerzen, Chance-Risiko 1:2 (seit 27.12.2026).
+// Chart: COINBASE:BTCUSD, COINBASE:ETHUSD oder COINBASE:SOLUSD, immer 15 Minuten.
+// Regeln wie in bot/config.py (TAG), bot/strategy.py, bot/trade.py und bot/run.py. Dort etwas geaendert? Hier nachziehen.
+// Stand: Daytrading-Schub auf 15-Min-Kerzen mit Trend auf 1 und 4 Stunden (docs/daytrading.md, seit 27.12.2026).
 indicator("Tw Bot-Signale", overlay = true, max_boxes_count = 500, max_labels_count = 500, max_lines_count = 500)
 
 zeigeAlte = input.bool(true, "Ältere Beispiele zeigen (grau, nie per Telegram gemeldet)")
+rr = input.float(1.5, "Ziel: so oft so weit weg wie der Stop-Loss (Bot: 1.5)", minval = 1, maxval = 5, step = 0.1)
 
 // ---------- Einstellungen des Bots ----------
 const string TZ = "Europe/Zurich"
 const int    STUNDE = 3600000               // in Millisekunden
-const int    KERZEN = 20                    // Ausbruch ueber das Hoch / unter das Tief so vieler Kerzen
-const float  VOLUMEN = 2.0                  // Volumen mindestens so oft der Durchschnitt der 20 Kerzen davor
-const float  SL_ATR = 2.5
-const float  RR = 2.0                       // Ziel so oft so weit weg wie der Stop
-const int    MAX_STD = 45 * 24
+const int    KERZEN = 20                    // Ausbruch ueber das Hoch / unter das Tief so vieler 15-Min-Kerzen
+const float  VOLUMEN = 3.0                  // Volumen so oft der Schnitt der letzten 24 Std.
+const float  SCHUB = 1.5                    // Bewegung der letzten Stunde in ATR (1 Std.), beim Coin und bei Bitcoin
+const int    EMA_LEN = 50                   // Trend auf 1 und 4 Std.
+const int    RUHE_KERZEN = 720              // Median der ATR ueber 30 Tage
+const int    PUNKTE_MIN = 3                 // so viele der 6 Qualitaetspunkte braucht ein Signal, Grenzen darunter
+const float  P_RUHE = 0.81
+const float  P_VOLUMEN = 2.70
+const float  P_ADX = 23.5
+const float  P_BTC = 2.29
+const float  P_ETH = 2.09
+const float  P_RUND = 3.59
+const float  SL_ATR = 1.5
+const int    MAX_STD = 12
+const int    MAX_OFFEN = 3                  // Trades gleichzeitig, ueber alle Coins
 const int    MAX_VERLUSTE = 3               // Tagesbremse
-const int    RUHE_AB = 21 * 60 + 45
-const int    RUHE_BIS = 7 * 60
 // Ab hier gelten die heutigen Regeln im Bot. Davor sind alle Signale nur Beispiele.
-const int    BOT_START = timestamp("2026-12-27T17:00:00+00:00")
+const int    BOT_START = timestamp("2026-12-27T21:00:00+00:00")
 
 type Trade
     string name
@@ -38,32 +47,35 @@ type Trade
     line  linie1
     label text1
 
-// ---------- Swing-Ausbruch: Signal (1 / -1 / 0) und ATR ----------
-swing() =>
-    e200 = ta.ema(close, 200)
+// ---------- Kurse und Werte ----------
+// 15 Min: Zeit, Hoch, Tief, Schluss, Ausbruch mit Volumen (1 / -1 / 0), Bewegung und Volumen der letzten Stunde
+kerze() =>
+    schnitt = ta.sma(volume, 96)
     oben = ta.highest(high, KERZEN)[1]
     unten = ta.lowest(low, KERZEN)[1]
-    viel = volume > VOLUMEN * ta.sma(volume, 20)[1]
-    [not viel ? 0 : close > oben and close > e200 ? 1 : close < unten and close < e200 ? -1 : 0, ta.atr(14)]
+    stundeVol = ta.sma(volume, 4)
+    viel = volume > VOLUMEN * schnitt
+    [time, high, low, close, viel and close > oben ? 1 : viel and close < unten ? -1 : 0, close - close[4], stundeVol / schnitt]
 
-[btcH, btcL, btcC] = request.security("COINBASE:BTCUSD", timeframe.period, [high, low, close])
-[ethH, ethL, ethC] = request.security("COINBASE:ETHUSD", timeframe.period, [high, low, close])
-[solH, solL, solC] = request.security("COINBASE:SOLUSD", timeframe.period, [high, low, close])
-[btcS24, btcA24] = request.security("COINBASE:BTCUSD", "1D", swing())
-[ethS24, ethA24] = request.security("COINBASE:ETHUSD", "1D", swing())
-[solS24, solA24] = request.security("COINBASE:SOLUSD", "1D", swing())
-[btcS12, btcA12] = request.security("COINBASE:BTCUSD", "720", swing())
-[ethS12, ethA12] = request.security("COINBASE:ETHUSD", "720", swing())
-[solS12, solA12] = request.security("COINBASE:SOLUSD", "720", swing())
-[btcS8, btcA8] = request.security("COINBASE:BTCUSD", "480", swing())
-[ethS8, ethA8] = request.security("COINBASE:ETHUSD", "480", swing())
-[solS8, solA8] = request.security("COINBASE:SOLUSD", "480", swing())
+// 1 Std.: ATR, ATR im Vergleich zu ihrem 30-Tage-Median, ADX, EMA
+stunde() =>
+    atr = ta.atr(14)
+    prozent = atr / close
+    [plus, minus, adx] = ta.dmi(14, 14)
+    // 50.1 % trifft Rang 361 von 720, wie der Median im Bot
+    [atr, prozent / ta.percentile_nearest_rank(prozent, RUHE_KERZEN, 50.1), adx, ta.ema(close, EMA_LEN)]
+
+[btcT, btcH, btcL, btcC, btcS, btcD, btcV] = request.security("COINBASE:BTCUSD", timeframe.period, kerze())
+[ethT, ethH, ethL, ethC, ethS, ethD, ethV] = request.security("COINBASE:ETHUSD", timeframe.period, kerze())
+[solT, solH, solL, solC, solS, solD, solV] = request.security("COINBASE:SOLUSD", timeframe.period, kerze())
+[btcAtr, btcRel, btcAdx, btcE1] = request.security("COINBASE:BTCUSD", "60", stunde())
+[ethAtr, ethRel, ethAdx, ethE1] = request.security("COINBASE:ETHUSD", "60", stunde())
+[solAtr, solRel, solAdx, solE1] = request.security("COINBASE:SOLUSD", "60", stunde())
+btcE4 = request.security("COINBASE:BTCUSD", "240", ta.ema(close, EMA_LEN))
+ethE4 = request.security("COINBASE:ETHUSD", "240", ta.ema(close, EMA_LEN))
+solE4 = request.security("COINBASE:SOLUSD", "240", ta.ema(close, EMA_LEN))
 
 // ---------- Hilfen ----------
-ruhezeit(int t) =>
-    m = hour(t, TZ) * 60 + minute(t, TZ)
-    m >= RUHE_AB or m < RUHE_BIS
-
 tag(int t) => year(t, TZ) * 10000 + month(t, TZ) * 100 + dayofmonth(t, TZ)
 
 preis(float x) => str.tostring(x, format.mintick)
@@ -71,12 +83,17 @@ preis(float x) => str.tostring(x, format.mintick)
 inR(float r) => (r >= 0 ? "+" : "") + str.tostring(r, "0.0") + " R"
 
 chartNr = syminfo.prefix != "COINBASE" ? -1 : syminfo.ticker == "BTCUSD" ? 0 : syminfo.ticker == "ETHUSD" ? 1 : syminfo.ticker == "SOLUSD" ? 2 : -1
-zeitOk = timeframe.period == "15" or timeframe.period == "30" or timeframe.period == "60"
+zeitOk = timeframe.period == "15"
 chartOk = chartNr >= 0 and zeitOk
 
 ergebnis(Trade tr, float kurs) =>
     rest = (kurs - tr.einstieg) * tr.seite / tr.risiko
     tr.ziel1Da ? 0.5 * math.abs(tr.ziel1 - tr.einstieg) / tr.risiko + 0.5 * rest : rest
+
+// Weg bis zur naechsten runden Zahl in Richtung g, z. B. Schritte von 2'500 bei Bitcoin um 60'000
+rundeZahl(float kurs, int g) =>
+    schritt = 2.5 * math.pow(10, math.floor(math.log10(kurs)) - 1)
+    g > 0 ? math.ceil(kurs / schritt) * schritt - kurs : kurs - math.floor(kurs / schritt) * schritt
 
 // Felder und Beschriftung eines Trades. links: Kerze der Meldung
 zeichnen(Trade tr, int links, bool echt) =>
@@ -92,18 +109,19 @@ zeichnen(Trade tr, int links, bool echt) =>
     tr.text1 := label.new(links, na(tr.ziel1) ? tr.stop : tr.einstieg, txt, style = not na(tr.ziel1) ? label.style_label_right : long ? label.style_label_up : label.style_label_down, color = echt ? (long ? color.green : color.red) : color.new(color.gray, 40), textcolor = color.white, size = size.small)
 
 // ---------- Zustand ----------
-// Platz 0 bis 2: Swing-Trade von BTC, ETH, SOL. Platz 3: alter ETH-Trade, der noch nach den frueheren Regeln laeuft
+// Platz 0 bis 2: Trade von BTC, ETH, SOL. Platz 3: alter ETH-Trade, der noch nach den frueheren Regeln laeuft
 var array<Trade> offen = array.new<Trade>(4)
-// Signale der zuletzt fertigen Kerzen (Platz = Zeitebene * 3 + Coin; Zeitebene 0 = 24, 1 = 12, 2 = 8 Std.)
-var array<int> sSeite = array.new<int>(9, 0)
-var array<float> sAtr = array.new<float>(9)
-var array<int> sZeit = array.new<int>(9, 0)
-var int faellig = 0                         // Kerzenschluss, dessen Signale noch zu melden sind
+// Werte der zuletzt FERTIGEN 1- und 4-Std.-Kerzen je Coin und wann sie fertig wurden
+var array<float> wAtr = array.new<float>(3)
+var array<float> wRel = array.new<float>(3)
+var array<float> wAdx = array.new<float>(3)
+var array<float> wE1 = array.new<float>(3)
+var array<float> wE4 = array.new<float>(3)
+var int zeit1 = 0
+var int zeit4 = 0
 var int verlustTag = 0
 var int verluste = 0
 var bool gestartet = false
-
-kerzenStd(int ebene) => ebene == 0 ? 24 : ebene == 1 ? 12 : 8
 
 if barstate.isconfirmed and chartOk
     jetzt = time_close
@@ -112,7 +130,6 @@ if barstate.isconfirmed and chartOk
     // Umstellung: noch laufende Beispiele entfernen, den damals offenen Trade uebernehmen
     if echt and not gestartet
         gestartet := true
-        faellig := 0
         verluste := 0
         for i = 0 to 2
             Trade weg = offen.get(i)
@@ -131,30 +148,30 @@ if barstate.isconfirmed and chartOk
         verlustTag := tag(jetzt)
         verluste := 0
 
-    // Fertige 24-, 12- und 8-Std.-Kerzen uebernehmen
-    neuS = array.from(btcS24, ethS24, solS24, btcS12, ethS12, solS12, btcS8, ethS8, solS8)
-    neuA = array.from(btcA24, ethA24, solA24, btcA12, ethA12, solA12, btcA8, ethA8, solA8)
-    for ebene = 0 to 2
-        if jetzt % (kerzenStd(ebene) * STUNDE) == 0
-            faellig := jetzt
-            for c = 0 to 2
-                sSeite.set(ebene * 3 + c, neuS.get(ebene * 3 + c))
-                sAtr.set(ebene * 3 + c, neuA.get(ebene * 3 + c))
-                sZeit.set(ebene * 3 + c, jetzt)
+    // Fertige 1- und 4-Std.-Kerzen uebernehmen. Mitten in der Stunde sind die Werte noch unfertig.
+    if jetzt % STUNDE == 0
+        zeit1 := jetzt
+        wAtr := array.from(btcAtr, ethAtr, solAtr)
+        wRel := array.from(btcRel, ethRel, solRel)
+        wAdx := array.from(btcAdx, ethAdx, solAdx)
+        wE1 := array.from(btcE1, ethE1, solE1)
+    if jetzt % (4 * STUNDE) == 0
+        zeit4 := jetzt
+        wE4 := array.from(btcE4, ethE4, solE4)
 
-    melden = faellig > 0 and not ruhezeit(jetzt)       // Signale aus der Nacht kommen um 07:00
-    kerzenH = array.from(btcH, ethH, solH, ethH)
-    kerzenL = array.from(btcL, ethL, solL, ethL)
-    kerzenC = array.from(btcC, ethC, solC, ethC)
+    // Fehlt eine Kerze, liefert TradingView die vorherige noch einmal: Zeit pruefen
+    frisch = array.from(btcT == time, ethT == time, solT == time)
+    kerzenH = array.from(btcH, ethH, solH)
+    kerzenL = array.from(btcL, ethL, solL)
+    kerzenC = array.from(btcC, ethC, solC)
 
-    // Reihenfolge wie im Bot: BTC, ETH, SOL
-    for platz in array.from(0, 1, 3, 2)
+    // 1) Offene Trades verfolgen
+    for platz = 0 to 3
         c = platz == 3 ? 1 : platz
         sichtbar = c == chartNr and (echt or zeigeAlte)
 
-        // 1) Offenen Trade verfolgen
         Trade tr = offen.get(platz)
-        if not na(tr)
+        if not na(tr) and frisch.get(c)
             h = kerzenH.get(c)
             l = kerzenL.get(c)
             grund = ""
@@ -189,21 +206,34 @@ if barstate.isconfirmed and chartOk
                     label.new(bar_index, kurs, grund + "\n" + inR(r), style = label.style_label_left, color = echt ? (r > 0 ? color.new(color.green, 10) : color.new(color.red, 10)) : color.new(color.gray, 40), textcolor = color.white, size = size.small)
                 offen.set(platz, na)
 
-        // 2) Neues Signal: je Coin hoechstens ein Swing-Trade, bei mehreren gilt die laengste Kerze
-        if melden and platz < 3
-            if na(offen.get(platz)) and verluste < MAX_VERLUSTE
-                for ebene = 0 to 2
-                    q = ebene * 3 + c
-                    seite = sSeite.get(q)
-                    if na(offen.get(platz)) and seite != 0 and sZeit.get(q) == faellig and not na(sAtr.get(q))
-                        einstieg = kerzenC.get(c)           // Kurs beim Melden, nachts also der von 07:00
-                        risiko = SL_ATR * sAtr.get(q)
-                        neu = Trade.new("Swing " + str.tostring(kerzenStd(ebene)) + " Std.", seite, einstieg, einstieg - seite * risiko, na, einstieg + seite * RR * risiko, risiko, jetzt, MAX_STD, false)
-                        if sichtbar
+    // 2) Neue Signale, Reihenfolge wie im Bot: BTC, ETH, SOL. Samstag und Sonntag (UTC) keine
+    wochentag = dayofweek(jetzt, "UTC")
+    werktag = wochentag != dayofweek.saturday and wochentag != dayofweek.sunday
+    if werktag and frisch.get(0) and jetzt - zeit1 < STUNDE and jetzt - zeit4 < 4 * STUNDE
+        ausbruch = array.from(btcS, ethS, solS)
+        bewegung = array.from(btcD, ethD, solD)
+        stundenVol = array.from(btcV, ethV, solV)
+        for c = 0 to 2
+            g = ausbruch.get(c)
+            if g != 0 and frisch.get(c)
+                kurs = kerzenC.get(c)
+                atr = wAtr.get(c)
+                rel = wRel.get(c)
+                mitBtc = btcD * g / wAtr.get(0)
+                mitEth = frisch.get(1) ? ethD * g / wAtr.get(1) : na
+                trend = (kurs - wE1.get(c)) * g > 0 and (kurs - wE4.get(c)) * g > 0
+                punkte = (rel <= P_RUHE ? 1 : 0) + (stundenVol.get(c) > P_VOLUMEN ? 1 : 0) + (wAdx.get(c) <= P_ADX ? 1 : 0) + (mitBtc > P_BTC ? 1 : 0) + (mitEth > P_ETH ? 1 : 0) + (rundeZahl(kurs, g) / atr > P_RUND ? 1 : 0)
+                if trend and rel < 1 and bewegung.get(c) * g / atr > SCHUB and mitBtc > SCHUB and punkte >= PUNKTE_MIN
+                    anzahl = 0
+                    for platz = 0 to 3
+                        anzahl += na(offen.get(platz)) ? 0 : 1
+                    frei = na(offen.get(c)) and (c != 1 or na(offen.get(3)))
+                    if frei and anzahl < MAX_OFFEN and verluste < MAX_VERLUSTE
+                        risiko = SL_ATR * atr
+                        neu = Trade.new("Qualität " + str.tostring(punkte) + " von 6", g, kurs, kurs - g * risiko, na, kurs + g * rr * risiko, risiko, jetzt, MAX_STD, false)
+                        if c == chartNr and (echt or zeigeAlte)
                             zeichnen(neu, bar_index, echt)
-                        offen.set(platz, neu)
-    if melden
-        faellig := 0
+                        offen.set(c, neu)
 
 // ---------- Tabelle oben rechts ----------
 var table tafel = table.new(position.top_right, 2, 6, bgcolor = color.new(color.black, 15), border_width = 1, border_color = color.new(color.gray, 50))
@@ -213,10 +243,10 @@ zelle(int spalte, int zeile, string txt, color farbe) =>
 
 if barstate.islast
     if not chartOk
-        zelle(0, 0, chartNr < 0 ? "Bitte COINBASE:BTCUSD, ETHUSD oder SOLUSD öffnen" : "Bitte 1 Stunde einstellen", color.orange)
+        zelle(0, 0, chartNr < 0 ? "Bitte COINBASE:BTCUSD, ETHUSD oder SOLUSD öffnen" : "Bitte 15 Minuten einstellen", color.orange)
     else
         zelle(0, 0, "Bot-Trades", color.white)
-        zelle(1, 0, "Swing", color.white)
+        zelle(1, 0, "Daytrading", color.white)
         for platz = 0 to 3
             Trade t = offen.get(platz)
             if platz < 3 or not na(t)
