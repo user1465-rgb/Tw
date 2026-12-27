@@ -1,6 +1,6 @@
 # Backtest der aktiven Strategie
 
-Quelle: binance, Signale 10.01.2018 bis 22.12.2026, erstellt 2026-12-27 17:19 UTC.  
+Quelle: binance, Signale 10.01.2018 bis 22.12.2026, erstellt 2026-12-27 17:41 UTC.  
 Regeln aus `bot/config.py` (SWING): Ausbruch mit viel Volumen, Ziel 2-mal so weit wie der Stop. Gerechnet wird mit demselben Code wie im Live-Bot.  
 R = Vielfaches des Risikos. USD = Konto 10'000 ohne Zinseszins, Position höchstens so gross wie das Konto.  
 Zu allen Kosten über 0 % kommt das echte Funding dazu. Rückgang = vom höchsten Kontostand bis zum tiefsten danach.
@@ -105,6 +105,6 @@ Zufällige Kerze im selben Jahr, gleicher Coin und gleiche Abstände, Richtung n
 | Kosten in % der Brutto-Gewinne | 0 % | 8 % |
 | Trades pro Tag | 2.04 | 2.04 |
 
-Ziel erreicht: 2649, Stop erreicht: 3988, Zeit abgelaufen: 29. Haltedauer: in der Hälfte der Fälle höchstens 1 Tage, längste 45 Tage.  
+Ziel erreicht: 2649, Stop erreicht: 3988, Zeit abgelaufen: 29. Haltedauer: in der Hälfte der Fälle höchstens 1.2 Tage, längste 45 Tage.  
 Gleichzeitig offen: höchstens 12 Trades, zusammen 4.0 × Kontogrösse und 6.0 % Risiko.  
-Bei 0 % der Trades ist die Position auf die Kontogrösse begrenzt, das Risiko also kleiner als 100 USD.
+Bei 0 % der Trades ist die Position auf die Kontogrösse begrenzt, das Risiko also kleiner als 50 USD.
