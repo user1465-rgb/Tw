@@ -14,6 +14,12 @@ permissions:
   contents: write
   actions: write
 
+# Nie zwei Dauerlaeufe gleichzeitig: Nachfolger warten, bis der Vorgaenger fertig ist.
+# Reserve-Laeufe (Zeitplan) stehen nicht in der Schlange, sie beenden sich selbst, wenn schon einer laeuft.
+concurrency:
+  group: ${{ github.event_name == 'schedule' && format('reserve-{0}', github.run_id) || 'dauerlauf' }}
+  cancel-in-progress: false
+
 jobs:
   run:
     runs-on: ubuntu-latest
