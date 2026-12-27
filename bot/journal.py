@@ -60,8 +60,8 @@ def add(name, kind, a, res):
         w = csv.writer(f)
         if new:
             w.writerow(FIELDS)
-        w.writerow([_z(a.get("ft", a["t"]) + C.TIMEFRAME_MIN * 60).strftime("%Y-%m-%d %H:%M"),
-                    _z(res["t"] + C.TIMEFRAME_MIN * 60).strftime("%Y-%m-%d %H:%M"),
+        w.writerow([_z(a.get("ft", a["t"]) + a.get("tf", C.TIMEFRAME_MIN) * 60).strftime("%Y-%m-%d %H:%M"),
+                    _z(res["t"] + (C.KRYPTO_MIN if kind == "crypto" else C.TIMEFRAME_MIN) * 60).strftime("%Y-%m-%d %H:%M"),
                     name, kind, a["side"], f"{a['entry']:.6g}", f"{res['price']:.6g}", res["reason"], f"{res['r']:.2f}", a.get("of", ""),
                     f"{res['r'] * pos['risk_usd']:.2f}", f"{pos['notional'] * C.KOSTEN_FUTURES / 100:.2f}"])
 

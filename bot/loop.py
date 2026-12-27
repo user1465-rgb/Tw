@@ -1,4 +1,4 @@
-"""Dauerlauf: prueft alle 15 Minuten selbst, statt sich auf GitHubs Zeitplan zu verlassen.
+"""Dauerlauf: prueft alle 5 Minuten selbst, statt sich auf GitHubs Zeitplan zu verlassen.
 
 Laeuft hoechstens MAX_HOURS (GitHub erlaubt max. 6 Std. pro Job) und startet sich dann
 selbst neu (workflow_dispatch). In der Ruhezeit sendet run.py nichts. Der Zeitplan im
@@ -28,6 +28,13 @@ def commit_state():
             if subprocess.run(["git", "push", "-q"]).returncode == 0:
                 return
             subprocess.run(["git", "pull", "-q", "--rebase"], check=False)
+
+
+def wichtig():
+    """Was sofort gesichert werden muss: offene Trades und Meldungen, ohne die laufend nachgefuehrten Kurse."""
+    st = run.load_state()
+    return json.dumps([{k: {x: y for x, y in a.items() if x != "kurs"} for k, a in st["active"].items()},
+                       st["sent"], st.get("ausgang"), st.get("daily_day"), st.get("last_report")], sort_keys=True)
 
 
 def restart():
@@ -97,7 +104,8 @@ def main():
         print("Dauerlauf laeuft bereits, nichts zu tun")
         return
     start = time.time()
-    step = C.TIMEFRAME_MIN * 60
+    step = C.KRYPTO_MIN * 60
+    gespeichert = None
     while True:
         try:
             run.main()
@@ -105,7 +113,9 @@ def main():
             print(e)
         except Exception:  # noqa: BLE001
             traceback.print_exc()
-        commit_state()
+        if wichtig() != gespeichert or time.time() % 900 < step:      # sonst reicht einmal je Viertelstunde
+            commit_state()
+            gespeichert = wichtig()
         if code_changed():
             print("Neuer Code auf main, starte neu")
             restart()
