@@ -13,6 +13,8 @@ def gran():
 
 
 def is_quiet(ts):
+    if not C.RUHEZEIT:
+        return False
     z = datetime.fromtimestamp(ts, tz=timezone.utc).astimezone(ZH)
     m = z.hour * 60 + z.minute
     start = C.QUIET_START_HOUR * 60 + getattr(C, "QUIET_START_MIN", 0)
@@ -20,28 +22,6 @@ def is_quiet(ts):
     if start > end:
         return m >= start or m < end
     return start <= m < end
-
-
-def swing_termin(close_t):
-    """Wann ein Swing-Signal gemeldet wird: beim Kerzenschluss, in der Ruhezeit erst um 07:00."""
-    while is_quiet(close_t):
-        close_t += gran()
-    return close_t
-
-
-def swing_faellig(now):
-    """Letzter Termin vor 'now' und die Kerzen dazu: (Termin, [(Stunden, Kerzenschluss), ...]) oder None."""
-    funde = {}
-    for h in C.SWING["hours"]:
-        s = h * 3600
-        for close_t in range(int(now) // s * s, int(now) - 86400, -s):
-            t = swing_termin(close_t)
-            if t <= now:
-                funde.setdefault(t, {}).setdefault(h, close_t)      # nur die neueste Kerze je Zeitebene
-    if not funde:
-        return None
-    t = max(funde)
-    return (t, list(funde[t].items())) if now - t <= C.SWING["spaet_h"] * 3600 else None
 
 
 def allowed(sig, kind):
@@ -141,7 +121,7 @@ def cost_r(sig, kind):
 
 
 def position(sig):
-    """Positionsgroesse fuer 1 % Risiko, begrenzt auf Konto x Hebel."""
+    """Positionsgroesse fuer RISK_PCT Risiko, begrenzt auf Konto x Hebel."""
     risk_usd = C.ACCOUNT_USD * C.RISK_PCT / 100
     qty = risk_usd / sig["risk"]
     cap = C.ACCOUNT_USD * C.MAX_LEVERAGE / sig["entry"]
