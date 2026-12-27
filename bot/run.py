@@ -234,17 +234,27 @@ class Umfelder:
 
 
 def tag_signal(sym, bars, kurse, umfeld, now):
-    """Signal auf der letzten fertigen 5-Min-Kerze oder None. kurse: 5-Min-Kerzen aller Coins."""
-    if now - bars[-1]["t"] - strategy.G > MAX_AGE or not strategy.schub(bars, len(bars) - 1):
-        return None
-    leit = {}
-    for m in ("BTC/USD", "ETH/USD"):
-        b = kurse.get(m)
-        if b and b[-1]["t"] == bars[-1]["t"]:
-            leit[m] = (b, len(b) - 1, umfeld(C.CRYPTO[m]))
-    if "BTC/USD" not in leit:
-        raise RuntimeError("Bitcoin-Kurse fehlen für diese Kerze")
-    return strategy.tag(bars, len(bars) - 1, umfeld(sym), leit["BTC/USD"], leit.get("ETH/USD"))
+    """Neuestes Signal der letzten beiden fertigen 5-Min-Kerzen oder None. kurse: 5-Min-Kerzen aller Coins.
+
+    Die vorletzte Kerze zaehlt mit, falls sie beim letzten Durchlauf noch nicht geliefert war (Doppelte faengt st["sent"] ab).
+    """
+    for i in (len(bars) - 1, len(bars) - 2):
+        t = bars[i]["t"]
+        if i < 0 or now - t - strategy.G > MAX_AGE or not strategy.schub(bars, i):
+            continue
+        leit = {}
+        for m in ("BTC/USD", "ETH/USD"):
+            b = kurse.get(m) or []
+            k = next((k for k in range(len(b) - 1, max(len(b) - 5, -1), -1) if b[k]["t"] == t), None)
+            if k is not None:
+                leit[m] = (b, k, umfeld(C.CRYPTO[m]))
+        if "BTC/USD" not in leit:
+            print(f"{sym}: Bitcoin-Kurse fehlen noch für die Kerze {local(t)}")
+            continue
+        s = strategy.tag(bars, i, umfeld(sym), leit["BTC/USD"], leit.get("ETH/USD"))
+        if s:
+            return s
+    return None
 
 
 def main():
