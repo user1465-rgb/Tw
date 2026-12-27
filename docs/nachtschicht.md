@@ -16,7 +16,14 @@ R = der Betrag, den man pro Trade riskiert.
 | Gewinn zusammen | +166 R | **+243 R** |
 | Profit Factor | 1.52 | 1.77 |
 | grösster Rückgang | 13 R | 13 R |
-<!-- Coinbase folgt -->
+| **Coinbase 2022 bis 2026 (Kurse wie live):** Trades | 781 | 751 |
+| Treffer | 52.1 % | 49.1 % |
+| Gewinn pro Trade | +0.28 R | **+0.36 R** (95 %: siehe `backtest/ergebnis_coinbase.md`) |
+| Gewinn zusammen | +218 R | **+273 R** |
+| Profit Factor | 1.64 | 1.78 |
+| grösster Rückgang vom Konto bei 1 % Risiko | 6 % | 6 % |
+| schwächstes Jahr | +0.07 R (2026) | +0.28 R (2026 und 2023) |
+| Einstieg von Hand 15 Minuten später | +0.18 R | +0.28 R |
 
 Die Trefferquote sinkt leicht, weil das Ziel weiter weg ist. Dafür bringt jeder Gewinner 2 R statt 1.5 R, die Gewinnschwelle liegt bei 33 statt 40 % Treffer.
 Das Ziel liegt ab 2023 in der Mitte bei 1.4 % (BTC), 1.9 % (ETH) und 2.8 % (SOL). Ein Trade dauert in der Mitte 2.6 Stunden, es gibt rund 3 Signale pro Woche.
