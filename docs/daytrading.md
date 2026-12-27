@@ -14,7 +14,7 @@ Long (Short umgekehrt), geprüft bei jedem Schluss einer 15-Minuten-Kerze:
 4. Der Markt war vorher ruhig: ATR (1 Stunde) kleiner als ihr Median der letzten 30 Tage.
 5. Montag bis Freitag (UTC). Am Wochenende war der Vorteil im Test nahe null.
 
-Stop 1.5 ATR (1 Stunde), Ziel 1.5-mal so weit, nach 12 Stunden Schluss. Coins BTC, ETH, SOL, LTC, ADA. Pause nach 3 Verlusten an einem Tag.
+Stop 1.5 ATR (1 Stunde), Ziel 1.5-mal so weit, nach 12 Stunden Schluss. Coins BTC, ETH, SOL (Vorgabe). Pause nach 3 Verlusten an einem Tag.
 
 ## Wie gesucht wurde
 

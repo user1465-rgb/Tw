@@ -6,7 +6,7 @@ Keine Anlageberatung.
 
 ## Was der Bot macht
 
-- **Werte:** nur BTC, ETH, SOL, LTC, ADA – rund um die Uhr handelbar (US-Aktien seit 24.12.2026 ausgeschaltet,
+- **Werte:** nur BTC, ETH, SOL – rund um die Uhr handelbar (US-Aktien seit 24.12.2026 ausgeschaltet,
   wieder einschaltbar in `bot/config.py` unter `STOCKS`).
 - **Strategie: starker Schub in Trendrichtung**, geprüft bei jeder fertigen 15-Minuten-Kerze:
   - Ausbruch über das Hoch der letzten 5 Stunden mit mindestens 3-fachem Volumen, Trend auf 1 **und** 4 Stunden zeigt in dieselbe Richtung,
