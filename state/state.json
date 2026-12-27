@@ -1,31 +1,5 @@
 {
  "active": {
-  "BTC/USD|BO1": {
-   "entry": 49979.9,
-   "ft": 1798371900,
-   "max_h": 72,
-   "of": "gemischt; Druck1h -3%; Druck4h +20%; OI4h -1.8%; LS 0.70",
-   "risk": 588.256375790355,
-   "rr": 0.5,
-   "side": "LONG",
-   "sl": 49391.643624209646,
-   "strat": "Trend-Ausbruch 1 Std.",
-   "t": 1798369200,
-   "tp": 50274.02818789518
-  },
-  "ETH/USD|BO1": {
-   "entry": 1598.14,
-   "ft": 1798361100,
-   "max_h": 72,
-   "of": "dagegen; Druck1h -28%; Druck4h -41%; OI4h -1.2%; LS 0.75",
-   "risk": 19.26009093387164,
-   "rr": 0.5,
-   "side": "LONG",
-   "sl": 1578.8799090661284,
-   "strat": "Trend-Ausbruch 1 Std.",
-   "t": 1798358400,
-   "tp": 1607.770045466936
-  },
   "ETH/USD|BO4": {
    "entry": 1609.25,
    "ft": 1798199100,
@@ -39,19 +13,6 @@
    "t": 1798185600,
    "tp": 1825.256243175057,
    "tp1": 1663.2515607937644
-  },
-  "SOL/USD|BO1": {
-   "entry": 60.46,
-   "ft": 1798361100,
-   "max_h": 72,
-   "of": "gemischt; Druck1h -5%; Druck4h +12%; OI4h +13.0%; LS 0.73",
-   "risk": 0.7578123226843321,
-   "rr": 0.5,
-   "side": "LONG",
-   "sl": 59.70218767731567,
-   "strat": "Trend-Ausbruch 1 Std.",
-   "t": 1798358400,
-   "tp": 60.838906161342166
   }
  },
  "closed_day": "2026-12-24",
@@ -68,7 +29,7 @@
     "FOMC Meeting Minutes"
    ]
   ],
-  "tried": 1798374645.0003614
+  "tried": 1798379145.0003147
  },
  "night": [],
  "sent": [
