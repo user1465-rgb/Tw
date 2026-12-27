@@ -1,7 +1,7 @@
 # Backtest der aktiven Strategie
 
-Quelle: binance, Signale 01.02.2018 bis 24.12.2026, erstellt 2026-12-27 20:45 UTC.  
-Regeln aus `bot/config.py` (TAG): starker Schub in Trendrichtung, Ziel 1.5-mal so weit wie der Stop. Gerechnet wird mit demselben Code wie im Live-Bot.  
+Quelle: binance, Signale 01.02.2018 bis 24.12.2026, erstellt 2026-12-27 21:39 UTC.  
+Regeln aus `bot/config.py` (TAG): starker Schub in Trendrichtung, Ziel 2-mal so weit wie der Stop. Gerechnet wird mit demselben Code wie im Live-Bot.  
 R = Vielfaches des Risikos. USD = Konto 10'000 ohne Zinseszins, Risiko 1 % pro Trade.  
 Zu allen Kosten über 0 % kommt das echte Funding dazu. Rückgang = vom höchsten Kontostand bis zum tiefsten danach.
 
@@ -9,58 +9,58 @@ Zu allen Kosten über 0 % kommt das echte Funding dazu. Rückgang = vom höchste
 
 | Kosten | Trades | Treffer | Ø R | Summe R | USD | Profit-Faktor | max. Rückgang |
 |---|---|---|---|---|---|---|---|
-| 0.00 % | 1291 | 54.5 % | +0.326 | +421 | +42'071 | 1.78 | 4 % |
-| 0.05 % | 1291 | 54.1 % | +0.271 | +350 | +35'026 | 1.61 | 4 % |
-| 0.10 % | 1291 | 53.9 % | +0.219 | +282 | +28'215 | 1.47 | 5 % |
-| 0.15 % | 1291 | 53.3 % | +0.166 | +214 | +21'403 | 1.34 | 9 % |
-| 0.30 % | 1291 | 51.8 % | +0.008 | +10 | +970 | 1.01 | 52 % |
-| 0.50 % | 1291 | 50.3 % | -0.204 | -263 | -26'275 | 0.70 | Konto leer |
-| 1.30 % | 1291 | 32.8 % | -1.048 | -1353 | -135'254 | 0.12 | Konto leer |
+| 0.00 % | 1238 | 51.7 % | +0.420 | +520 | +52'041 | 1.94 | 3 % |
+| 0.05 % | 1238 | 51.0 % | +0.364 | +450 | +45'046 | 1.76 | 4 % |
+| 0.10 % | 1238 | 50.6 % | +0.310 | +384 | +38'365 | 1.61 | 4 % |
+| 0.15 % | 1238 | 49.9 % | +0.256 | +317 | +31'685 | 1.48 | 6 % |
+| 0.30 % | 1238 | 48.7 % | +0.094 | +116 | +11'643 | 1.15 | 20 % |
+| 0.50 % | 1238 | 46.4 % | -0.122 | -151 | -15'078 | 0.83 | Konto leer |
+| 1.30 % | 1238 | 35.6 % | -0.985 | -1220 | -121'966 | 0.22 | Konto leer |
 
-95-%-Bereich pro Trade: ohne Kosten +0.248 bis +0.401 R, mit 0.15 % Kosten +0.086 bis +0.242 R.
+95-%-Bereich pro Trade: ohne Kosten +0.331 bis +0.510 R, mit 0.15 % Kosten +0.165 bis +0.346 R.
 
 ## Je Coin (Kosten 0 % und 0.15 %)
 
 | Coin | Trades | Treffer | Ø R | Summe R | USD | Profit-Faktor | max. Rückgang |
 |---|---|---|---|---|---|---|---|
-| BTC/USD, ohne | 581 | 54.9 % | +0.334 | +194 | +19'383 | 1.79 | 4 % |
-| BTC/USD, mit | 581 | 54.0 % | +0.139 | +81 | +8'077 | 1.27 | 10 % |
-| ETH/USD, ohne | 472 | 56.6 % | +0.387 | +183 | +18'264 | 1.99 | 5 % |
-| ETH/USD, mit | 472 | 55.1 % | +0.240 | +113 | +11'313 | 1.52 | 11 % |
-| SOL/USD, ohne | 238 | 49.2 % | +0.186 | +44 | +4'425 | 1.40 | 5 % |
-| SOL/USD, mit | 238 | 47.9 % | +0.085 | +20 | +2'013 | 1.16 | 7 % |
+| BTC/USD, ohne | 503 | 51.7 % | +0.397 | +200 | +19'988 | 1.87 | 4 % |
+| BTC/USD, mit | 503 | 48.3 % | +0.194 | +98 | +9'764 | 1.35 | 7 % |
+| ETH/USD, ohne | 485 | 52.8 % | +0.492 | +239 | +23'865 | 2.14 | 3 % |
+| ETH/USD, mit | 485 | 52.6 % | +0.336 | +163 | +16'296 | 1.66 | 6 % |
+| SOL/USD, ohne | 250 | 49.6 % | +0.328 | +82 | +8'188 | 1.69 | 5 % |
+| SOL/USD, mit | 250 | 48.0 % | +0.225 | +56 | +5'625 | 1.43 | 6 % |
 
 ## Je Richtung (Kosten 0 % und 0.15 %)
 
 | Richtung | Trades | Treffer | Ø R | Summe R | USD | Profit-Faktor | max. Rückgang |
 |---|---|---|---|---|---|---|---|
-| LONG, ohne | 636 | 56.3 % | +0.369 | +235 | +23'462 | 1.91 | 3 % |
-| LONG, mit | 636 | 55.3 % | +0.199 | +127 | +12'663 | 1.41 | 10 % |
-| SHORT, ohne | 655 | 52.7 % | +0.284 | +186 | +18'610 | 1.66 | 4 % |
-| SHORT, mit | 655 | 51.3 % | +0.133 | +87 | +8'741 | 1.27 | 10 % |
+| LONG, ohne | 618 | 53.4 % | +0.454 | +281 | +28'073 | 2.04 | 6 % |
+| LONG, mit | 618 | 51.5 % | +0.280 | +173 | +17'335 | 1.54 | 11 % |
+| SHORT, ohne | 620 | 50.0 % | +0.387 | +240 | +23'968 | 1.84 | 5 % |
+| SHORT, mit | 620 | 48.4 % | +0.231 | +143 | +14'350 | 1.43 | 11 % |
 
 ## Je Jahr (Kosten 0 % und 0.15 %)
 
 | Jahr | Trades | Treffer | Ø R | Summe R | USD | Profit-Faktor | max. Rückgang |
 |---|---|---|---|---|---|---|---|
-| 2018, ohne | 117 | 60.7 % | +0.477 | +56 | +5'576 | 2.34 | 4 % |
-| 2018, mit | 117 | 60.7 % | +0.326 | +38 | +3'818 | 1.78 | 7 % |
-| 2019, ohne | 103 | 54.4 % | +0.317 | +33 | +3'262 | 1.77 | 5 % |
-| 2019, mit | 103 | 53.4 % | +0.158 | +16 | +1'623 | 1.33 | 7 % |
-| 2020, ohne | 127 | 64.6 % | +0.554 | +70 | +7'034 | 2.64 | 4 % |
-| 2020, mit | 127 | 62.2 % | +0.401 | +51 | +5'094 | 2.03 | 5 % |
-| 2021, ohne | 83 | 60.2 % | +0.463 | +38 | +3'843 | 2.45 | 2 % |
-| 2021, mit | 83 | 60.2 % | +0.364 | +30 | +3'017 | 2.02 | 3 % |
-| 2022, ohne | 170 | 55.3 % | +0.336 | +57 | +5'720 | 1.83 | 7 % |
-| 2022, mit | 170 | 52.9 % | +0.202 | +34 | +3'434 | 1.43 | 10 % |
-| 2023, ohne | 203 | 48.8 % | +0.218 | +44 | +4'432 | 1.48 | 8 % |
-| 2023, mit | 203 | 47.3 % | +0.010 | +2 | +211 | 1.02 | 16 % |
-| 2024, ohne | 168 | 54.2 % | +0.311 | +52 | +5'228 | 1.69 | 4 % |
-| 2024, mit | 168 | 52.4 % | +0.159 | +27 | +2'674 | 1.31 | 6 % |
-| 2025, ohne | 178 | 51.1 % | +0.276 | +49 | +4'906 | 1.62 | 7 % |
-| 2025, mit | 178 | 51.1 % | +0.107 | +19 | +1'911 | 1.20 | 11 % |
-| 2026, ohne | 142 | 48.6 % | +0.146 | +21 | +2'069 | 1.29 | 8 % |
-| 2026, mit | 142 | 47.9 % | -0.027 | -4 | -378 | 0.96 | 19 % |
+| 2018, ohne | 108 | 60.2 % | +0.654 | +71 | +7'065 | 2.81 | 2 % |
+| 2018, mit | 108 | 60.2 % | +0.498 | +54 | +5'380 | 2.17 | 3 % |
+| 2019, ohne | 127 | 48.0 % | +0.310 | +39 | +3'936 | 1.63 | 6 % |
+| 2019, mit | 127 | 44.9 % | +0.143 | +18 | +1'822 | 1.25 | 9 % |
+| 2020, ohne | 114 | 60.5 % | +0.637 | +73 | +7'259 | 2.68 | 3 % |
+| 2020, mit | 114 | 57.0 % | +0.477 | +54 | +5'437 | 2.08 | 5 % |
+| 2021, ohne | 62 | 58.1 % | +0.483 | +30 | +2'996 | 2.34 | 3 % |
+| 2021, mit | 62 | 58.1 % | +0.379 | +23 | +2'347 | 1.94 | 3 % |
+| 2022, ohne | 165 | 51.5 % | +0.392 | +65 | +6'461 | 1.87 | 7 % |
+| 2022, mit | 165 | 49.7 % | +0.253 | +42 | +4'181 | 1.49 | 10 % |
+| 2023, ohne | 203 | 46.3 % | +0.318 | +65 | +6'452 | 1.64 | 9 % |
+| 2023, mit | 203 | 44.8 % | +0.105 | +21 | +2'125 | 1.17 | 15 % |
+| 2024, ohne | 145 | 56.6 % | +0.578 | +84 | +8'385 | 2.40 | 6 % |
+| 2024, mit | 145 | 55.2 % | +0.430 | +62 | +6'229 | 1.90 | 7 % |
+| 2025, ohne | 172 | 51.2 % | +0.413 | +71 | +7'104 | 1.93 | 6 % |
+| 2025, mit | 172 | 49.4 % | +0.245 | +42 | +4'206 | 1.46 | 8 % |
+| 2026, ohne | 142 | 42.3 % | +0.168 | +24 | +2'384 | 1.31 | 10 % |
+| 2026, mit | 142 | 40.1 % | -0.003 | -0 | -43 | 1.00 | 16 % |
 
 ## Ist der Einstieg besser als Zufall? (ohne Kosten)
 
@@ -68,35 +68,35 @@ Zufällige Kerze im selben Jahr, gleicher Coin und gleiche Abstände, Richtung n
 
 | Einstieg | Trades | Treffer | Ø R | Summe R | USD | Profit-Faktor | max. Rückgang |
 |---|---|---|---|---|---|---|---|
-| Bot | 1291 | 54.5 % | +0.326 | +421 | +42'071 | 1.78 | 4 % |
-| Zufall 1 | 1291 | 45.2 % | +0.045 | +58 | +5'770 | 1.10 | 19 % |
-| Zufall 2 | 1290 | 45.0 % | +0.048 | +62 | +6'237 | 1.10 | 20 % |
-| Zufall 3 | 1291 | 46.1 % | +0.036 | +47 | +4'681 | 1.08 | 22 % |
-| Zufall 4 | 1290 | 44.6 % | +0.011 | +14 | +1'358 | 1.02 | 29 % |
-| Zufall 5 | 1291 | 44.6 % | +0.015 | +20 | +1'990 | 1.03 | 31 % |
+| Bot | 1238 | 51.7 % | +0.420 | +520 | +52'041 | 1.94 | 3 % |
+| Zufall 1 | 1238 | 43.9 % | +0.065 | +81 | +8'117 | 1.14 | 21 % |
+| Zufall 2 | 1238 | 42.3 % | +0.040 | +49 | +4'933 | 1.08 | 26 % |
+| Zufall 3 | 1238 | 43.1 % | +0.035 | +44 | +4'389 | 1.07 | 27 % |
+| Zufall 4 | 1238 | 43.5 % | +0.075 | +93 | +9'290 | 1.16 | 15 % |
+| Zufall 5 | 1238 | 42.2 % | +0.028 | +34 | +3'421 | 1.06 | 24 % |
 
 ## Ausführung (ohne Kosten)
 
 | Fall | Trades | Treffer | Ø R | Summe R | USD | Profit-Faktor | max. Rückgang |
 |---|---|---|---|---|---|---|---|
-| wie der Bot rechnet | 1291 | 54.5 % | +0.326 | +421 | +42'071 | 1.78 | 4 % |
-| Einstieg von Hand 15 Min nach Meldung | 1136 | 54.3 % | +0.256 | +290 | +29'171 | 1.62 | 5 % |
+| wie der Bot rechnet | 1238 | 51.7 % | +0.420 | +520 | +52'041 | 1.94 | 3 % |
+| Einstieg von Hand 15 Min nach Meldung | 1066 | 52.3 % | +0.368 | +392 | +39'164 | 1.86 | 6 % |
 
 ## Weitere Kennzahlen
 
 | Kennzahl | ohne Kosten | mit 0.15 % |
 |---|---|---|
-| Sharpe | 2.54 | 1.37 |
-| Sortino | 5.74 | 2.44 |
-| Calmar | 3.64 | 0.82 |
-| Ø Gewinn USD | +137 | +124 |
-| Ø Verlust USD | -92 | -106 |
-| Kosten USD | 0 | 20668 |
-| Kosten in % der Brutto-Gewinne | 0 % | 21 % |
-| Trades pro Tag | 0.40 | 0.40 |
+| Sharpe | 2.64 | 1.70 |
+| Sortino | 6.72 | 3.40 |
+| Calmar | 4.88 | 1.45 |
+| Ø Gewinn USD | +168 | +158 |
+| Ø Verlust USD | -93 | -106 |
+| Kosten USD | 0 | 20356 |
+| Kosten in % der Brutto-Gewinne | 0 % | 19 % |
+| Trades pro Tag | 0.38 | 0.38 |
 
-Abstand zum Stop: in der Mitte 1.04 %, zum Ziel 1.57 %. Tage mit mindestens einem Trade: 19 %, höchstens 8 an einem Tag.
+Abstand zum Stop: in der Mitte 1.04 %, zum Ziel 2.08 %. Tage mit mindestens einem Trade: 18 %, höchstens 11 an einem Tag.
 
-Ziel erreicht: 617, Stop erreicht: 519, Zeit abgelaufen: 155. Haltedauer: in der Hälfte der Fälle höchstens 2.5 Std., längste 12 Std.  
+Ziel erreicht: 493, Stop erreicht: 537, Zeit abgelaufen: 208. Haltedauer: in der Hälfte der Fälle höchstens 2.7 Std., längste 17 Std.  
 Gleichzeitig offen: höchstens 3 Trades, zusammen 6.9 × Kontogrösse und 3.0 % Risiko.  
 Bei 0 % der Trades ist die Position auf 5 × Kontogrösse begrenzt, das Risiko also kleiner als 100 USD.
