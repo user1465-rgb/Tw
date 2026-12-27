@@ -29,6 +29,18 @@ Backtest mit dem Code des Bots (Binance, 15-Min-Kerzen, ohne Kosten, Ziel 1:1.5,
 
 Gleicher Gewinn mit 30 % weniger Trades: Weggefallen sind Trades, die zusammen nichts gebracht haben.
 
+**Gegenprobe mit den Kursen, die der Bot live benutzt (Coinbase, 2022 bis 2026, ohne Kosten):**
+
+| | bisherige Regeln | mit Punktesystem |
+|---|---|---|
+| Trades | 1127 | 781 (rund 3 pro Woche) |
+| Treffer | 49.2 % | 52.1 % |
+| Gewinn pro Trade | +0.19 R | +0.28 R (95 %: +0.18 bis +0.38) |
+| grösster Rückgang vom Konto bei 1 % Risiko | 10 % | 6 % |
+| 2026, schwächstes Jahr | +0.02 R | +0.07 R |
+
+Zufällige Einstiege in Trendrichtung liegen bei -0.02 bis +0.05 R. Bei Einstieg 15 Minuten nach der Meldung bleiben +0.18 R.
+
 ### Warum das kein Zufallsfund sein dürfte
 
 - Die Faktoren und Grenzen hat ein fester Ablauf nur aus 2018 bis 2022 bestimmt: gleiches Vorzeichen bei BTC/ETH/SOL **und** bei 21 anderen Coins,

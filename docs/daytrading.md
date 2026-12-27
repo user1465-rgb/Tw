@@ -40,6 +40,9 @@ Gewinnschwelle bei 1:1.5 ist 40 % Treffer.
 Der wahre Vorteil ist darum eher kleiner. 2026 war das schwächste Jahr (+0.15 R mit Qualitätspunkten, +0.07 R ohne).
 Wer 15 Minuten zu spät einsteigt, verliert etwa ein Viertel des Vorteils (+0.17 statt +0.24 R ab 2023).
 
+Gegenprobe Coinbase 2022 bis 2026 (Kurse wie live): 781 Trades, 52 % Treffer, +0.28 R, jedes Jahr im Plus, 2026 nur +0.07 R.
+Mehr in [`faktoren.md`](faktoren.md).
+
 ## Weggelassen
 
 - Ziel 1:2: mehr Gewinn pro Trade, aber weiter weg und weniger Treffer, siehe [`faktoren.md`](faktoren.md).
