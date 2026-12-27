@@ -5,10 +5,11 @@ from collections import defaultdict
 from datetime import datetime, timezone
 
 import config as C
-from trade import ZH
+from trade import ZH, position
 
 PATH = os.path.join(os.path.dirname(__file__), "..", "state", "trades.csv")
-FIELDS = ["signal_zeit", "ende_zeit", "wert", "art", "richtung", "einstieg", "ausstieg", "grund", "r", "orderflow"]
+FIELDS = ["signal_zeit", "ende_zeit", "wert", "art", "richtung", "einstieg", "ausstieg", "grund", "r", "orderflow",
+          "usd", "kosten_usd"]          # USD mit der wirklichen Positionsgroesse; Kosten geschaetzt (config.KOSTEN_FUTURES)
 
 
 WAS = {"TP": "Ziel erreicht", "SL": "Stop-Loss", "ZEIT": "Zeit abgelaufen", "SCHLUSS": "geschlossen um 21:45",
@@ -21,10 +22,11 @@ def daily_report(now):
     if not tr:
         return "📅 Tageszusammenfassung: Heute wurde kein Trade abgeschlossen."
     tot = sum(t["r"] for t in tr)
+    vor, nach = usd(tr)
     wins = sum(1 for t in tr if t["r"] > 0)
     lines = [f"📅 Tageszusammenfassung {_z(now):%d.%m.%Y}",
              f"Trades: {len(tr)}, aufgegangen: {wins}, nicht aufgegangen: {len(tr) - wins}",
-             f"Ergebnis: {tot:+.1f} R (≈ {tot * C.ACCOUNT_USD * C.RISK_PCT / 100:+.0f} USD, ohne Gebühren)", ""]
+             f"Ergebnis: {tot:+.1f} R (≈ {vor:+.0f} USD, nach geschätzten Kosten ≈ {nach:+.0f} USD)", ""]
     for t in tr:
         icon = "✅" if t["r"] > 0 else ("❌" if t["r"] < 0 else "➖")
         lines.append(f"{icon} {t['signal_zeit'][11:]} {t['richtung']} {t['wert']}: {WAS.get(t['grund'], t['grund'])}, {t['r']:+.1f} R")
@@ -53,13 +55,21 @@ def _migrate():
 def add(name, kind, a, res):
     _migrate()
     new = not os.path.exists(PATH)
+    pos = position(a)
     with open(PATH, "a", newline="") as f:
         w = csv.writer(f)
         if new:
             w.writerow(FIELDS)
         w.writerow([_z(a.get("ft", a["t"]) + C.TIMEFRAME_MIN * 60).strftime("%Y-%m-%d %H:%M"),
                     _z(res["t"] + C.TIMEFRAME_MIN * 60).strftime("%Y-%m-%d %H:%M"),
-                    name, kind, a["side"], f"{a['entry']:.6g}", f"{res['price']:.6g}", res["reason"], f"{res['r']:.2f}", a.get("of", "")])
+                    name, kind, a["side"], f"{a['entry']:.6g}", f"{res['price']:.6g}", res["reason"], f"{res['r']:.2f}", a.get("of", ""),
+                    f"{res['r'] * pos['risk_usd']:.2f}", f"{pos['notional'] * C.KOSTEN_FUTURES / 100:.2f}"])
+
+
+def usd(trades):
+    """Summe in USD (vor Kosten, nach Kosten). Alte Eintraege ohne USD zaehlen mit 100 USD pro R und ohne Kosten."""
+    vor = sum(float(t.get("usd") or t["r"] * C.ACCOUNT_USD * C.RISK_PCT / 100) for t in trades)
+    return vor, vor - sum(float(t.get("kosten_usd") or 0) for t in trades)
 
 
 def load():
@@ -84,10 +94,11 @@ def weekly_report(now, days=7):
     for t in tr:
         per[t["wert"]].append(t["r"])
     tot = sum(t["r"] for t in tr)
+    vor, nach = usd(tr)
     wins = sum(1 for t in tr if t["r"] > 0)
     lines = [f"📊 Wochenbericht (letzte {days} Tage)",
              f"Trades: {len(tr)}, Treffer: {wins} ({100 * wins / len(tr):.0f} %)",
-             f"Ergebnis: {tot:+.1f} R (≈ {tot * C.ACCOUNT_USD * C.RISK_PCT / 100:+.0f} USD, ohne Gebühren)", "",
+             f"Ergebnis: {tot:+.1f} R (≈ {vor:+.0f} USD, nach geschätzten Kosten ≈ {nach:+.0f} USD)", "",
              "Je Wert:"]
     for k, v in sorted(per.items(), key=lambda x: -sum(x[1])):
         lines.append(f"• {k}: {len(v)} Trades, {sum(v):+.1f} R")
@@ -98,7 +109,7 @@ def weekly_report(now, days=7):
         ts, cl = res["timestamp"], res["indicators"]["quote"][0]["close"]
         start = max(i for i, t in enumerate(ts) if t <= now - days * 86400)
         spy = cl[-1] / cl[start] - 1
-        bot_usd = tot * C.ACCOUNT_USD * C.RISK_PCT / 100
+        bot_usd = nach
         lines.append("")
         lines.append(f"Zum Vergleich: {C.ACCOUNT_USD:,} USD einfach im S&P-500-ETF (SPY) gehalten: "
                      f"{spy * C.ACCOUNT_USD:+.0f} USD ({spy * 100:+.1f} %). Bot: {bot_usd:+.0f} USD."

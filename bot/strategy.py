@@ -89,40 +89,8 @@ def analyze(bars, kind, p=None):
     return out
 
 
-def breakout(bars, p=None):
-    """Trend-Ausbruch auf 1-Std.-Kerzen (Donchian): Schlusskurs ueber dem Hoch der letzten N Stunden
-    und ueber der EMA 200 -> Long; umgekehrt Short. Nur die letzte Kerze ist relevant fuer den Live-Bot,
-    berechnet wird aber fuer alle (Backtest)."""
-    p = dict(n=C.BO_LOOKBACK, ema=C.BO_EMA, sl_atr=C.BO_SL_ATR, rr=C.BO_RR) | (p or {})
-    h = [b["h"] for b in bars]
-    l = [b["l"] for b in bars]
-    c = [b["c"] for b in bars]
-    e = ind.ema(c, p["ema"])
-    at = ind.atr(h, l, c, C.ATR_LEN)
-    out = [None] * len(bars)
-    for i in range(max(p["n"], p["ema"]), len(bars)):
-        hh = max(h[i - p["n"]:i])
-        ll = min(l[i - p["n"]:i])
-        long = c[i] > hh and c[i] > e[i]
-        short = c[i] < ll and c[i] < e[i]
-        if not (long or short) or at[i] is None:
-            continue
-        risk = p["sl_atr"] * at[i]
-        sg = 1 if long else -1
-        reasons = [
-            f"Schlusskurs {'über dem Hoch' if long else 'unter dem Tief'} der letzten {p['n']} Stunden "
-            f"({fmt_price(hh if long else ll)}) = Ausbruch",
-            f"Kurs {'über' if long else 'unter'} EMA {p['ema']} (1 Std.) = Trend zeigt nach {'oben' if long else 'unten'}",
-            f"Stop-Loss {p['sl_atr']:g} x ATR (1 Std., {fmt_price(at[i])}), Ziel {p['rr']:g} x Risiko",
-        ]
-        out[i] = dict(side="LONG" if long else "SHORT", entry=c[i], sl=c[i] - sg * risk, tp=c[i] + sg * p["rr"] * risk,
-                      risk=risk, idx=i, t=bars[i]["t"], atr=at[i], reasons=reasons, rr=p["rr"],
-                      strat="Trend-Ausbruch", tf=60, max_h=C.BO_MAX_HOURS)
-    return out
-
-
 def group_hours(bars1h, hours):
-    """1-Std.-Kerzen zu 2- oder 4-Std.-Kerzen (UTC-Raster). Unvollstaendige Gruppen werden verworfen."""
+    """1-Std.-Kerzen zu laengeren Kerzen (UTC-Raster). Unvollstaendige Gruppen werden verworfen."""
     size = hours * 3600
     groups = {}
     for b in bars1h:
@@ -137,55 +105,34 @@ def group_hours(bars1h, hours):
     return out
 
 
-def breakout_tp(bars, p):
-    """Trend-Ausbruch mit Teilgewinn auf 2- oder 4-Std.-Kerzen.
+def swing(bars, hrs, p=None):
+    """Ausbruch mit viel Volumen. bars: fertige Kerzen von hrs Stunden. Liste gleicher Laenge mit None oder Signal.
 
-    Long: Schlusskurs ueber dem Hoch der letzten n Kerzen und ueber der EMA 200; Short umgekehrt.
-    Stop 2 x ATR. Ziel 1 (halbe Position) 1.5 x ATR, danach Stop auf Einstieg; Ziel 2 (Rest) 6 x ATR.
+    Einstieg, Stop und Ziel setzt erst swing_trade(), denn nachts erkannte Signale kommen um 07:00 zum dann gueltigen Kurs.
     """
-    h = [b["h"] for b in bars]
-    l = [b["l"] for b in bars]
-    c = [b["c"] for b in bars]
-    e = ind.ema(c, p["ema"])
-    at = ind.atr(h, l, c, C.ATR_LEN)
+    p = C.SWING | (p or {})
+    h, l, c, v = ([b[k] for b in bars] for k in "hlcv")
+    e, at, vm = ind.ema(c, p["ema"]), ind.atr(h, l, c, C.ATR_LEN), ind.sma(v, 20)
     out = [None] * len(bars)
-    hrs = p["hours"]
-    for i in range(max(p["n"], p["ema"]), len(bars)):
-        hh = max(h[i - p["n"]:i])
-        ll = min(l[i - p["n"]:i])
-        long = c[i] > hh and c[i] > e[i]
-        short = c[i] < ll and c[i] < e[i]
-        if not (long or short) or at[i] is None:
+    for i in range(max(p["n"], p["ema"], 20), len(bars)):
+        hh, ll = max(h[i - p["n"]:i]), min(l[i - p["n"]:i])
+        long, short = c[i] > hh and c[i] > e[i], c[i] < ll and c[i] < e[i]
+        if not (long or short) or not vm[i - 1] or v[i] <= p["volumen"] * vm[i - 1]:
             continue
-        sg = 1 if long else -1
-        risk = p["sl_atr"] * at[i]
-        if "tp_atr" in p:   # ein Ziel
-            reasons = [
-                f"Schlusskurs {'über dem Hoch' if long else 'unter dem Tief'} der letzten {p['n']} Kerzen "
-                f"({p['n'] * hrs} Std., {fmt_price(hh if long else ll)}) = Ausbruch",
-                f"Kurs {'über' if long else 'unter'} EMA {p['ema']} ({hrs}-Std.-Kerzen) = Trend zeigt nach {'oben' if long else 'unten'}",
-                f"Stop-Loss {p['sl_atr']:g} x ATR ({fmt_price(at[i])}), Ziel nah bei {p['tp_atr']:g} x ATR "
-                f"(wird im Test in ~70 % der Fälle erreicht)",
-            ]
-            out[i] = dict(side="LONG" if long else "SHORT", entry=c[i], sl=c[i] - sg * risk,
-                          tp=c[i] + sg * p["tp_atr"] * at[i], risk=risk, idx=i, t=bars[i]["t"], atr=at[i],
-                          reasons=reasons, rr=round(p["tp_atr"] / p["sl_atr"], 2),
-                          strat=f"Trend-Ausbruch {hrs} Std.", tf=hrs * 60, max_h=p["max_h"])
-            continue
-        tp1 = c[i] + sg * p["tp1_atr"] * at[i]
-        tp2 = c[i] + sg * p["tp2_atr"] * at[i]
-        reasons = [
-            f"Schlusskurs {'über dem Hoch' if long else 'unter dem Tief'} der letzten {p['n']} Kerzen "
-            f"({p['n'] * hrs} Std., {fmt_price(hh if long else ll)}) = Ausbruch",
-            f"Kurs {'über' if long else 'unter'} EMA {p['ema']} ({hrs}-Std.-Kerzen) = Trend zeigt nach {'oben' if long else 'unten'}",
-            f"Stop-Loss {p['sl_atr']:g} x ATR ({fmt_price(at[i])}). Ziel 1 nah ({p['tp1_atr']:g} x ATR) für die hohe Trefferquote, "
-            f"Ziel 2 weit ({p['tp2_atr']:g} x ATR), damit grosse Trends mitgenommen werden",
-        ]
-        out[i] = dict(side="LONG" if long else "SHORT", entry=c[i], sl=c[i] - sg * risk, tp=tp2, tp1=tp1,
-                      risk=risk, idx=i, t=bars[i]["t"], atr=at[i], reasons=reasons,
-                      rr=round(p["tp2_atr"] / p["sl_atr"], 2), rr1=round(p["tp1_atr"] / p["sl_atr"], 2),
-                      strat=f"Trend-Ausbruch {hrs} Std.", tf=hrs * 60, max_h=p["max_h"])
+        name = "Tageskerze" if hrs == 24 else f"{hrs}-Std.-Kerze"
+        out[i] = dict(side="LONG" if long else "SHORT", t=bars[i]["t"], close_t=bars[i]["t"] + hrs * 3600, tf=hrs * 60,
+                      atr=at[i], kurs=c[i], volumen=v[i] / vm[i - 1], strat=f"Swing-Ausbruch {hrs} Std.", reasons=[
+                          f"{name} schliesst {'über dem Hoch' if long else 'unter dem Tief'} der letzten {p['n']} Kerzen "
+                          f"({fmt_price(hh if long else ll)}) = Ausbruch",
+                          f"Volumen {v[i] / vm[i - 1]:.1f}-mal so hoch wie üblich = viele machen mit",
+                          f"Kurs {'über' if long else 'unter'} EMA {p['ema']} = grosser Trend zeigt nach {'oben' if long else 'unten'}"])
     return out
+
+
+def swing_trade(sig, kurs, t):
+    """Aus einem Signal einen Trade zum Kurs 'kurs' machen. t: Beginn der letzten fertigen 15-Min-Kerze."""
+    sg, risk, rr = 1 if sig["side"] == "LONG" else -1, C.SWING["sl_atr"] * sig["atr"], C.SWING["rr"]
+    return sig | dict(entry=kurs, risk=risk, sl=kurs - sg * risk, tp=kurs + sg * rr * risk, rr=rr, ft=t, max_h=C.SWING["max_h"])
 
 
 def fmt_price(x):
