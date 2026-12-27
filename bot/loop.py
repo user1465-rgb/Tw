@@ -11,7 +11,6 @@ import sys
 import time
 import traceback
 import urllib.request
-from datetime import datetime
 
 sys.path.insert(0, os.path.dirname(__file__))
 import config as C  # noqa: E402
@@ -48,9 +47,10 @@ def restart():
 
 
 def already_running():
-    """Laeuft schon ein Dauerlauf (gestartet vor weniger als 5.6 Std.)? Dann beendet sich dieser Lauf still.
+    """Laeuft schon ein aelterer Dauerlauf? Dann beendet sich dieser Lauf still.
 
-    Den Vorgaenger, der uns gerade selbst gestartet hat (aelter als 5.6 Std.), ignorieren wir.
+    Nachfolger eines Dauerlaufs starten mit FORCE=1 und fragen hier nicht; sie warten in der
+    concurrency-Gruppe des Workflows, bis der Vorgaenger fertig ist.
     """
     token = os.environ.get("GH_TOKEN")
     repo = os.environ.get("GITHUB_REPOSITORY")
@@ -68,8 +68,7 @@ def already_running():
     for r in runs:
         if str(r["id"]) == me:
             continue
-        started = datetime.fromisoformat(r["run_started_at"].replace("Z", "+00:00")).timestamp()
-        if time.time() - started < 5.6 * 3600 and int(r["id"]) < int(me or 0):
+        if int(r["id"]) < int(me or 0):
             return True
     return False
 

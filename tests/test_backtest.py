@@ -5,6 +5,7 @@ Kurse sind kuenstlich erzeugt, es braucht kein Internet.
 import bisect
 import contextlib
 import io
+import json
 import os
 import random
 import sys
@@ -18,6 +19,7 @@ import backtest  # noqa: E402
 import config as C  # noqa: E402
 import data  # noqa: E402
 import journal  # noqa: E402
+import loop  # noqa: E402
 import run  # noqa: E402
 import strategy  # noqa: E402
 import trade  # noqa: E402
@@ -260,6 +262,19 @@ class SwingLive(unittest.TestCase):
         self.assertIn("Chance/Risiko: 1:2", text)
         self.assertIn("Hebel: höchstens 5×", text)
         self.assertIn("Nach 45 Tagen", text)
+
+
+class NurEinDauerlauf(unittest.TestCase):
+    def laeuft(self, ids):
+        antwort = io.BytesIO(json.dumps(dict(workflow_runs=[dict(id=i, run_started_at="2026-12-27T00:00:00Z") for i in ids])).encode())
+        with mock.patch.dict(os.environ, GH_TOKEN="x", GITHUB_REPOSITORY="a/b", GITHUB_RUN_ID="50"), \
+                mock.patch.object(loop.urllib.request, "urlopen", lambda *a, **k: antwort):
+            return loop.already_running()
+
+    def test_reserve_startet_nie_neben_einem_aelteren_lauf(self):
+        self.assertTrue(self.laeuft([50, 40]))                 # auch wenn der alte Lauf schon fast fertig ist
+        self.assertFalse(self.laeuft([50]))
+        self.assertFalse(self.laeuft([60, 50]))                # der spaetere Lauf gibt nach, nicht der fruehere
 
 
 class Kosten(unittest.TestCase):

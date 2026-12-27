@@ -147,10 +147,10 @@ def simulate(markets, hours=None, start=None, end=None, brake=True):
     pos = {m: {b["t"]: i for i, b in enumerate(bs)} for m, bs in markets.items()}
     termine = sorted((t, k, m, x) for k, (m, b) in enumerate(markets.items()) for t, x in signals(b, hours).items())
     frei, verluste, trades = {m: 0 for m in markets}, [], []
-    for t, _, m, x in termine:
+    for t, k, m, x in termine:
         if t < (start or 0) or t > (end or math.inf) or t < frei[m] or t - Q not in pos[m]:
             continue
-        if brake and sum(tag(z) == tag(t) for z in verluste if z <= t) >= C.MAX_LOSSES_PER_DAY:
+        if brake and sum(tag(z) == tag(t) for z, kz in verluste if (z, kz) <= (t, k)) >= C.MAX_LOSSES_PER_DAY:
             continue
         i = pos[m][t - Q]                    # letzte fertige Kerze: ihr Schlusskurs ist der Einstieg
         sg = strategy.swing_trade(x, markets[m][i]["c"], t - Q)
@@ -160,7 +160,7 @@ def simulate(markets, hours=None, start=None, end=None, brake=True):
             continue
         frei[m] = res["t"] + Q
         if round(res["r"], 2) < 0:
-            verluste.append(frei[m])
+            verluste.append((frei[m], k))      # run.main() geht die Coins der Reihe nach durch
         trades.append(dict(coin=m, tf=x["tf"], side=sg["side"], signal=x["close_t"], gemeldet=t, entry=sg["entry"], sl=sg["sl"],
                            tp=sg["tp"], risk=sg["risk"], volumen=x["volumen"], reason=res["reason"], exit=res["price"], r=res["r"],
                            ende=res["t"] + Q, fill=fill(res, sg, markets[m][pos[m][res["t"]]])))
