@@ -1,17 +1,17 @@
 {
  "active": {
   "BTC/USD|BO1": {
-   "entry": 49787.71,
-   "ft": 1798361100,
+   "entry": 49979.9,
+   "ft": 1798371900,
    "max_h": 72,
-   "of": "passt; Druck1h +44%; Druck4h +5%; OI4h -0.9%; LS 0.71",
-   "risk": 557.3307306184495,
+   "of": "gemischt; Druck1h -3%; Druck4h +20%; OI4h -1.8%; LS 0.70",
+   "risk": 588.256375790355,
    "rr": 0.5,
    "side": "LONG",
-   "sl": 49230.37926938155,
+   "sl": 49391.643624209646,
    "strat": "Trend-Ausbruch 1 Std.",
-   "t": 1798358400,
-   "tp": 50066.37536530922
+   "t": 1798369200,
+   "tp": 50274.02818789518
   },
   "ETH/USD|BO1": {
    "entry": 1598.14,
@@ -100,6 +100,7 @@
   "ETH/USD|BO1|1798354800|LONG",
   "BTC/USD|BO1|1798358400|LONG",
   "ETH/USD|BO1|1798358400|LONG",
-  "SOL/USD|BO1|1798358400|LONG"
+  "SOL/USD|BO1|1798358400|LONG",
+  "BTC/USD|BO1|1798369200|LONG"
  ]
 }
