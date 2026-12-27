@@ -30,7 +30,7 @@ jobs:
         continue-on-error: true
         timeout-minutes: 3
         run: python3 -c "import PIL" 2>/dev/null || python3 -m pip install -q --break-system-packages pillow
-      - name: Dauerlauf (alle 15 Min pruefen)
+      - name: Dauerlauf (alle 5 Min pruefen)
         env:
           TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}

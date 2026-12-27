@@ -8,6 +8,9 @@ import config as C
 import indicators as ind
 
 NY = ZoneInfo("America/New_York")
+G = C.KRYPTO_MIN * 60          # Laenge einer Krypto-Kerze in Sekunden
+STUNDE = 3600 // G             # Kerzen je Stunde
+TAG_KERZEN = 24 * STUNDE
 
 
 def session_key(t, kind):
@@ -108,16 +111,19 @@ def group_hours(bars1h, hours):
 
 
 def schub(bars, i, p=None):
-    """Erste Pruefung nur mit den 15-Min-Kerzen: Ausbruch mit viel Volumen? Rueckgabe LONG, SHORT oder None."""
+    """Erste Pruefung nur mit den 5-Min-Kerzen: Ausbruch mit viel Volumen? Rueckgabe LONG, SHORT oder None."""
     p = C.TAG | (p or {})
-    if i < 96:
+    f = p["fenster"]
+    if i < TAG_KERZEN or bars[i]["t"] - bars[i - f]["t"] != f * G:      # Vorgeschichte fehlt oder Luecke im Schub
         return None
-    b, vor = bars[i], bars[i - p["n"]:i]
-    if b["v"] <= p["volumen"] * sum(x["v"] for x in bars[i - 95:i + 1]) / 96:
-        return None
-    if b["c"] > max(x["h"] for x in vor):
-        return "LONG"
-    return "SHORT" if b["c"] < min(x["l"] for x in vor) else None
+    c, vor = bars[i]["c"], bars[i - f + 1 - p["n"]:i - f + 1]
+    side = "LONG" if c > max(x["h"] for x in vor) else "SHORT" if c < min(x["l"] for x in vor) else None
+    return side if side and volumen(bars, i, f) > p["volumen"] else None
+
+
+def volumen(bars, i, n):
+    """Volumen der letzten n Kerzen, gemessen am Schnitt der letzten 24 Stunden."""
+    return sum(x["v"] for x in bars[i - n + 1:i + 1]) / n / (sum(x["v"] for x in bars[i - TAG_KERZEN + 1:i + 1]) / TAG_KERZEN)
 
 
 class Umfeld:
@@ -151,8 +157,8 @@ class Umfeld:
 
 def lauf(bars, i, g, umfeld, t):
     """Bewegung der letzten Stunde in Richtung g, gemessen an der ATR (1 Std.) des Coins. None, wenn Kurse fehlen."""
-    u = umfeld.stand(t) if i is not None and i >= 4 else None
-    return (bars[i]["c"] - bars[i - 4]["c"]) * g / u["atr"] if u and u["atr"] else None
+    u = umfeld.stand(t) if i is not None and i >= STUNDE else None
+    return (bars[i]["c"] - bars[i - STUNDE]["c"]) * g / u["atr"] if u and u["atr"] else None
 
 
 def runde_zahl(kurs, g):
@@ -162,13 +168,13 @@ def runde_zahl(kurs, g):
 
 
 def tag(bars, i, umfeld, btc, eth=None, p=None):
-    """Daytrading-Signal auf der fertigen 15-Min-Kerze i oder None.
+    """Daytrading-Signal auf der fertigen 5-Min-Kerze i oder None.
 
-    btc, eth: (15-Min-Kerzen, Platz derselben Kerze darin oder None, Umfeld). Ohne eth gibt es dessen Punkt nicht.
+    btc, eth: (5-Min-Kerzen, Platz derselben Kerze darin oder None, Umfeld). Ohne eth gibt es dessen Punkt nicht.
     """
     p = C.TAG | (p or {})
     side = schub(bars, i, p)
-    t = bars[i]["t"] + 900
+    t = bars[i]["t"] + G
     if side is None or (not p["wochenende"] and datetime.fromtimestamp(t, tz=timezone.utc).weekday() >= 5):
         return None
     g, c, u = 1 if side == "LONG" else -1, bars[i]["c"], umfeld.stand(t)
@@ -178,8 +184,7 @@ def tag(bars, i, umfeld, btc, eth=None, p=None):
     if (c - u["e1"]) * g <= 0 or (c - u["e4"]) * g <= 0 or u["rel"] >= 1 or selbst <= p["schub"] or mit_btc <= p["btc_schub"]:
         return None
     mit_eth = lauf(eth[0], eth[1], g, eth[2], t) if eth else None
-    schnitt, q = sum(x["v"] for x in bars[i - 95:i + 1]) / 96, p["punkte"]
-    vol, vol_std = bars[i]["v"] / schnitt, sum(x["v"] for x in bars[i - 3:i + 1]) / 4 / schnitt
+    q, vol, vol_std = p["punkte"], volumen(bars, i, p["fenster"]), volumen(bars, i, STUNDE)
     punkte = [name for name, ok in (
         ("sehr ruhiger Markt davor", u["rel"] <= q["ruhe"]),
         ("viel Volumen in der ganzen Stunde", vol_std > q["volumen_stunde"]),
@@ -192,8 +197,8 @@ def tag(bars, i, umfeld, btc, eth=None, p=None):
     risk = p["sl_atr"] * u["atr"]
     hoch = side == "LONG"
     return dict(side=side, entry=c, risk=risk, sl=c - g * risk, tp=c + g * p["rr"] * risk, rr=p["rr"], t=bars[i]["t"], ft=bars[i]["t"],
-                tf=15, max_h=p["max_h"], volumen=vol, punkte=len(punkte), strat="Daytrading-Schub", reasons=[
-                    f"15-Min-Kerze schliesst {'über dem Hoch' if hoch else 'unter dem Tief'} der letzten {p['n'] // 4} Stunden",
+                tf=C.KRYPTO_MIN, max_h=p["max_h"], volumen=vol, punkte=len(punkte), strat="Daytrading-Schub", reasons=[
+                    f"Kurs bricht {'über das Hoch' if hoch else 'unter das Tief'} der letzten {p['n'] // STUNDE} Stunden aus",
                     f"Volumen {vol:.1f}-mal so hoch wie üblich = viele machen mit",
                     f"Trend auf 1 Std. und 4 Std. zeigt nach {'oben' if hoch else 'unten'} (Kurs {'über' if hoch else 'unter'} EMA {p['ema']})",
                     "Bitcoin läuft gleichzeitig kräftig in dieselbe Richtung",

@@ -23,6 +23,7 @@ import urllib.error
 import urllib.request
 import zipfile
 from collections import defaultdict
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 
 sys.path.insert(0, os.path.dirname(__file__))
@@ -31,7 +32,7 @@ import data  # noqa: E402
 import strategy  # noqa: E402
 from trade import ZH, follow, is_quiet, position  # noqa: E402
 
-Q = 900                       # 15 Minuten, Takt des Live-Bots
+Q = strategy.G                # 5 Minuten, Takt des Live-Bots
 ARCHIV = "https://s3-ap-northeast-1.amazonaws.com/data.binance.vision/data"
 KOSTEN = (0.0, 0.05, 0.10, 0.15, 0.30, 0.50, 1.30)   # Prozent vom Positionswert, hin und zurueck
 
@@ -96,16 +97,16 @@ def add_funding(trades, saetze):
 
 
 def binance(coin, von, ordner):
-    """15-Min-Kerzen aus dem Binance-Archiv: ganze Monate, fuer den laufenden Monat einzelne Tage."""
+    """5-Min-Kerzen aus dem Binance-Archiv: ganze Monate, fuer den laufenden Monat einzelne Tage."""
     os.makedirs(ordner, exist_ok=True)
     sym = coin + "USDT"
     jahr, monat = map(int, von.split("-"))
     heute = datetime.now(timezone.utc)
     dateien = []
     while (jahr, monat) < (heute.year, heute.month):
-        dateien.append(f"spot/monthly/klines/{sym}/15m/{sym}-15m-{jahr}-{monat:02d}.zip")
+        dateien.append(f"spot/monthly/klines/{sym}/5m/{sym}-5m-{jahr}-{monat:02d}.zip")
         jahr, monat = (jahr + 1, 1) if monat == 12 else (jahr, monat + 1)
-    dateien += [f"spot/daily/klines/{sym}/15m/{sym}-15m-{heute:%Y-%m}-{d:02d}.zip" for d in range(1, heute.day)]
+    dateien += [f"spot/daily/klines/{sym}/5m/{sym}-5m-{heute:%Y-%m}-{d:02d}.zip" for d in range(1, heute.day)]
     rows, fehlt = {}, []
     for p in dateien:
         try:
@@ -127,7 +128,7 @@ def tag(ts):
 
 
 def umfelder(markets):
-    return {m: strategy.Umfeld(data.resample(b, "crypto", 60)) for m, b in markets.items()}
+    return {m: strategy.Umfeld(data.resample(b, "crypto", 60, C.KRYPTO_MIN)) for m, b in markets.items()}
 
 
 def signals(markets, umfeld=None, p=None):
@@ -146,7 +147,7 @@ def signals(markets, umfeld=None, p=None):
 
 def outcome(bars, i, sig):
     """Ergebnis eines Trades ab Kerze i mit trade.follow; None = am Datenende noch offen."""
-    return follow(bars[i:i + sig["max_h"] * 4 + 1], sig, "crypto")
+    return follow(bars[i:i + sig["max_h"] * 3600 // Q + 1], sig, "crypto")
 
 
 def fill(res, sig, bar):
@@ -157,7 +158,7 @@ def fill(res, sig, bar):
 
 
 def simulate(markets, start=None, end=None, brake=True, sig=None):
-    """markets: {'BTC/USD': 15-Min-Kerzen}, BTC muss dabei sein. Rueckgabe: abgeschlossene Trades in Signalreihenfolge."""
+    """markets: {'BTC/USD': 5-Min-Kerzen}, BTC muss dabei sein. Rueckgabe: abgeschlossene Trades in Signalreihenfolge."""
     pos = {m: {b["t"]: i for i, b in enumerate(bs)} for m, bs in markets.items()}
     offen, verluste, trades = {}, defaultdict(list), []          # offen: Coin -> frei ab
     for t, _, m, sg in sig or signals(markets):
@@ -259,7 +260,7 @@ def interval(trades, kosten=0.0, runs=2000):
 
 
 def random_entries(trades, markets, umfeld, runde=1):
-    """Vergleich: zufaellige 15-Min-Kerze im selben Jahr (gleicher Coin), Richtung = Trend auf 1 Std. und 4 Std., gleiche Abstaende.
+    """Vergleich: zufaellige 5-Min-Kerze im selben Jahr (gleicher Coin), Richtung = Trend auf 1 Std. und 4 Std., gleiche Abstaende.
 
     Die Richtung darf nicht vom echten Trade kommen: kurz vor einem Long-Ausbruch ist der Kurs gestiegen, ein
     zufaelliger Long davor haette also in die Zukunft geschaut.
@@ -388,13 +389,14 @@ def main():
     p.add_argument("--ordner", default=os.path.join(os.path.expanduser("~"), ".cache", "tw-kurse"))
     p.add_argument("--ausgabe")
     a = p.parse_args()
-    markets = {}
-    for name, prod in C.CRYPTO.items():
-        if a.quelle == "binance":
-            markets[name] = binance(name.split("/")[0], a.von, a.ordner)
-        else:
-            markets[name] = data.closed_only(data.coinbase(prod, days=a.tage))
-        print(name, len(markets[name]), "Kerzen")
+    if a.quelle == "binance":
+        markets = {name: binance(name.split("/")[0], a.von, a.ordner) for name in C.CRYPTO}
+    else:                                  # viele kleine Abrufe: die Coins nebeneinander holen
+        with ThreadPoolExecutor() as ex:
+            laeufe = {name: ex.submit(data.coinbase, prod, days=a.tage, gran=Q) for name, prod in C.CRYPTO.items()}
+        markets = {name: data.closed_only(x.result(), gran=Q) for name, x in laeufe.items()}
+    for name, b in markets.items():
+        print(name, len(b), "Kerzen")
     saetze = {m: funding(m.split("/")[0], b[0]["t"], a.ordner) for m, b in markets.items()}
     txt = report(markets, a.quelle, saetze)
     ziel = a.ausgabe or ("backtest/ergebnis.md" if a.quelle == "binance" else "backtest/ergebnis_coinbase.md")

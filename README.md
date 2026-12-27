@@ -8,11 +8,12 @@ Keine Anlageberatung.
 
 - **Werte:** nur BTC, ETH, SOL – rund um die Uhr handelbar (US-Aktien seit 24.12.2026 ausgeschaltet,
   wieder einschaltbar in `bot/config.py` unter `STOCKS`).
-- **Strategie: starker Schub in Trendrichtung**, geprüft bei jeder fertigen 15-Minuten-Kerze:
-  - Ausbruch über das Hoch der letzten 5 Stunden mit mindestens 3-fachem Volumen, Trend auf 1 **und** 4 Stunden zeigt in dieselbe Richtung,
+- **Strategie: starker Schub in Trendrichtung**, geprüft alle 5 Minuten:
+  - Ausbruch über das Hoch der letzten 5 Stunden, in den letzten 15 Minuten mindestens 3-faches Volumen, Trend auf 1 **und** 4 Stunden zeigt in dieselbe Richtung,
     Bitcoin läuft gleichzeitig mit, und der Markt war vorher ruhig. Short umgekehrt. Am Wochenende keine Signale.
-  - Dazu mindestens 3 von 6 Qualitätspunkten ([`docs/faktoren.md`](docs/faktoren.md)). Die Meldung nennt sie.
-  - Stop-Loss 1.5 × ATR (1 Stunde), **Take-Profit 1.5-mal so weit weg**. Spätestens nach 12 Stunden schliessen.
+  - Dazu mindestens 4 von 6 Qualitätspunkten ([`docs/faktoren.md`](docs/faktoren.md)). Die Meldung nennt sie.
+  - Stop-Loss 1.5 × ATR (1 Stunde), **Take-Profit doppelt so weit weg**. Spätestens nach 12 Stunden schliessen.
+  - Die Meldung nennt den Kurs, bis zu dem sich ein späterer Einstieg noch lohnt.
   - Je Coin höchstens 1 offener Trade, zusammen höchstens 3.
   - Zahlen und Begründung: [`docs/daytrading.md`](docs/daytrading.md).
 - **Positionsgrösse:** 1 % vom Konto riskieren. Jede Meldung nennt die passende Grösse in % vom Konto und den höchsten sinnvollen Hebel
@@ -33,7 +34,7 @@ Ergebnis: [`backtest/ergebnis.md`](backtest/ergebnis.md) (Binance ab 2018) und
 Neu rechnen: *Actions → Backtest → Run workflow*. Tests: `python3 -m unittest discover tests`.
 
 Regeln, gefundene Fehler und Plan: [`docs/bestandsaufnahme.md`](docs/bestandsaufnahme.md).
-Suche nach den Daytrading-Regeln: [`docs/daytrading.md`](docs/daytrading.md). Frühere Versuche: [`docs/swing.md`](docs/swing.md), [`docs/phase3-8.md`](docs/phase3-8.md).
+Suche nach den Daytrading-Regeln: [`docs/daytrading.md`](docs/daytrading.md). Optimierung in der Nacht: [`docs/nachtschicht.md`](docs/nachtschicht.md). Frühere Versuche: [`docs/swing.md`](docs/swing.md), [`docs/phase3-8.md`](docs/phase3-8.md).
 
 ## Einrichten (Schritt für Schritt, geht auf iPad/iPhone im Browser)
 
