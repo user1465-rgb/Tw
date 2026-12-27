@@ -24,7 +24,7 @@ import orderflow  # noqa: E402
 import risiko  # noqa: E402
 import strategy  # noqa: E402
 from strategy import analyze, fmt_price  # noqa: E402
-from trade import ZH, gran, allowed, follow, position, is_quiet, tp1_time  # noqa: E402
+from trade import ZH, allowed, follow, position, is_quiet, tp1_time  # noqa: E402
 
 STATE = os.path.join(os.path.dirname(__file__), "..", "state", "state.json")
 MAX_AGE = C.SIGNAL_MAX_ALTER_MIN * 60
@@ -158,6 +158,9 @@ def signal_text(name, kind, s, test=False, of=None):
             f"Take-Profit:  {fmt_price(s['tp'])}  ({pct(s['tp']):+.2f} %)",
             f"Chance/Risiko: 1:{s.get('rr', C.RR):g}",
         ]
+        if kind == "crypto":
+            mitte = (s["sl"] + s["tp"]) / 2       # ab hier waere der Stop weiter weg als das Ziel
+            lines.append(f"Einsteigen nur, solange der Kurs {'unter' if long else 'über'} {fmt_price(mitte)} ist")
     if kind == "crypto":
         h = risiko.hebel(s, risiko.FUTURES)
         lines += [f"Grösse: {C.RISK_PCT * s['entry'] / s['risk']:.0f} % deines Kontos, dann riskierst du {C.RISK_PCT:g} %",
@@ -206,12 +209,13 @@ def save_state(st):
 
 
 def fetch(kind, sym, seit=None):
-    """15-Min-Kerzen, mindestens zurueck bis 'seit' (Beginn des aeltesten offenen Trades)."""
+    """Kerzen (Krypto 5 Min, Aktien 15 Min), mindestens zurueck bis 'seit' (Beginn des aeltesten offenen Trades)."""
     if kind == "crypto":
-        seiten = 0 if seit is None else int((time.time() - seit) / (300 * gran())) + 2
-        bars = data.closed_only(data.coinbase(sym, pages=max(3, seiten)))
-        if not bars or time.time() - bars[-1]["t"] - gran() > 45 * 60:
+        seiten = 0 if seit is None else int((time.time() - seit) / (300 * strategy.G)) + 2
+        bars = data.closed_only(data.coinbase(sym, pages=max(3, seiten), gran=strategy.G), gran=strategy.G)
+        if not bars or time.time() - bars[-1]["t"] - strategy.G > 45 * 60:
             raise RuntimeError("Kurse veraltet")
+        return bars
     else:
         bars = data.closed_only(data.stock(sym, "60d"))
     return data.resample(bars, kind, C.TIMEFRAME_MIN)
@@ -230,8 +234,8 @@ class Umfelder:
 
 
 def tag_signal(sym, bars, kurse, umfeld, now):
-    """Signal auf der letzten fertigen 15-Min-Kerze oder None. kurse: 15-Min-Kerzen aller Coins."""
-    if now - bars[-1]["t"] - 900 > MAX_AGE or not strategy.schub(bars, len(bars) - 1):
+    """Signal auf der letzten fertigen 5-Min-Kerze oder None. kurse: 5-Min-Kerzen aller Coins."""
+    if now - bars[-1]["t"] - strategy.G > MAX_AGE or not strategy.schub(bars, len(bars) - 1):
         return None
     leit = {}
     for m in ("BTC/USD", "ETH/USD"):
@@ -299,7 +303,7 @@ def neues_signal(st, name, bars, kurse, umfeld, brake, now):
     of = orderflow.fetch(sym)
     notify(st, signal_text(name, "crypto", sg, of=of))
     print(f"{key}: Signal {sg['side']} gesendet")
-    st["active"][key] = {k: sg[k] for k in ("side", "entry", "sl", "tp", "risk", "t", "rr", "strat", "ft", "max_h")} \
+    st["active"][key] = {k: sg[k] for k in ("side", "entry", "sl", "tp", "risk", "t", "rr", "strat", "ft", "max_h", "tf")} \
         | dict(of=orderflow.short(of, sg["side"]))
 
 

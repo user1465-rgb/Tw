@@ -14,7 +14,8 @@ MAX_LOSSES_PER_DAY = 3       # Tagesbremse: nach so vielen Verlusten heute keine
 # Telegram-Chat, an den die Signale gehen (wird genommen, wenn das Secret TELEGRAM_CHAT_ID leer ist)
 TELEGRAM_CHAT_ID = "7875895917"
 
-TIMEFRAME_MIN = 15           # Kerzen in Minuten
+TIMEFRAME_MIN = 15           # Kerzen in Minuten (Aktien und alte Strategien)
+KRYPTO_MIN = 5               # Kerzen fuer Krypto und Takt des Dauerlaufs
 
 # Konto fuer Paper Trading
 ACCOUNT_USD = 10_000
@@ -43,14 +44,15 @@ USE_VWAP = False             # True = Long nur ueber VWAP, Short nur darunter
 CRYPTO_STRATS = ["tag"]
 MAX_OFFEN = 3                     # hoechstens so viele Trades gleichzeitig, ueber alle Coins
 TAG = dict(
-    n=20,                         # 15-Min-Kerze schliesst ueber dem Hoch (unter dem Tief) der letzten 20 Kerzen
-    volumen=3.0,                  # mit mindestens 3 x so viel Volumen wie im Schnitt der letzten 24 Std.
+    n=60,                         # Kurs schliesst ueber dem Hoch (unter dem Tief) der 60 Kerzen (5 Std.) vor dem Schub
+    fenster=3,                    # Schub = die letzten 3 Kerzen (15 Min), geprueft alle 5 Min
+    volumen=3.0,                  # im Schub mindestens 3 x so viel Volumen wie im Schnitt der letzten 24 Std.
     schub=1.5,                    # Kurs in der letzten Stunde um mindestens 1.5 x ATR (1 Std.) gelaufen
     btc_schub=1.5,                # und Bitcoin gleichzeitig in dieselbe Richtung
     ema=50,                       # auf der richtigen Seite der EMA 50, auf 1 Std. UND auf 4 Std.
     ruhe_tage=30,                 # ATR (1 Std.) kleiner als im Mittel (Median) der letzten 30 Tage
     wochenende=False,             # Samstag und Sonntag (UTC) keine Signale
-    punkte_min=3,                 # mindestens 3 der 6 Qualitaetspunkte (docs/faktoren.md); Grenzen = Mittelwerte 2018 bis 2022:
+    punkte_min=4,                 # mindestens 4 der 6 Qualitaetspunkte (docs/faktoren.md); Grenzen = Mittelwerte 2018 bis 2022:
     punkte=dict(
         ruhe=0.81,                # ATR (1 Std.) unter dem 0.81-Fachen ihres 30-Tage-Medians
         volumen_stunde=2.70,      # Volumen der letzten Stunde ueber dem 2.70-Fachen des 24-Std.-Schnitts
@@ -60,13 +62,13 @@ TAG = dict(
         runde_zahl=3.59,          # Abstand zur naechsten runden Zahl in Zielrichtung (in ATR)
     ),
     sl_atr=1.5,                   # Stop-Loss 1.5 x ATR (1 Std.)
-    rr=1.5,                       # Ziel 1.5-mal so weit weg wie der Stop
+    rr=2.0,                       # Ziel doppelt so weit weg wie der Stop
     max_h=12,                     # spaetestens nach 12 Stunden schliessen
 )
 TP1_SHARE = 0.5                   # nur fuer sehr alte Trades mit Teilgewinn
 
 SIGNAL_MAX_ALTER_MIN = 10         # aeltere Meldungen gelten als verspaetet
-AUSFALL_NACH = 4                  # so viele Durchlaeufe (je 15 Min) ohne frische Kurse, dann Warnung per Telegram
+AUSFALL_NACH = 12                 # so viele Durchlaeufe (je 5 Min) ohne frische Kurse, dann Warnung per Telegram
 
 # Ruhezeit (Zeit Zuerich): keine Signale/Nachrichten (ausser Erinnerung und Tageszusammenfassung)
 RUHEZEIT = False              # False = rund um die Uhr (Paper Trading). Bei echtem Geld auf True stellen.

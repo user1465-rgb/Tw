@@ -97,12 +97,12 @@ def closed_only(bars, gran=900, now=None):
     return [b for b in bars if b["t"] + gran <= now]
 
 
-def resample(bars, kind, minutes):
-    """15-Min-Kerzen zu groesseren Kerzen zusammenfassen (z. B. 60 Min).
+def resample(bars, kind, minutes, von=15):
+    """Kerzen von je "von" Minuten zu groesseren Kerzen zusammenfassen (z. B. 60 Min).
 
     Aktien: Stunden beginnen um :30 (US-Boerse oeffnet 9:30). Unvollstaendige letzte Gruppe wird verworfen.
     """
-    if minutes == 15:
+    if minutes == von:
         return bars
     size = minutes * 60
     off = 1800 if kind == "stock" else 0
@@ -114,7 +114,7 @@ def resample(bars, kind, minutes):
     for k in keys:
         g = groups[k]
         last_of_day = kind == "stock" and datetime.fromtimestamp(g[-1]["t"] + 900, tz=timezone.utc).astimezone(NY).hour >= 16
-        if len(g) < minutes // 15 and not (last_of_day and len(g) >= 2) and k == keys[-1]:
+        if len(g) < minutes // von and not (last_of_day and len(g) >= 2) and k == keys[-1]:
             continue
         out.append(dict(t=g[0]["t"], o=g[0]["o"], h=max(x["h"] for x in g), l=min(x["l"] for x in g),
                         c=g[-1]["c"], v=sum(x["v"] for x in g)))

@@ -6,17 +6,20 @@ nur BTC, ETH und SOL, Gebühren nicht berücksichtigen. Diese Vorgaben ersetzen 
 
 ## Regeln
 
-Long (Short umgekehrt), geprüft bei jedem Schluss einer 15-Minuten-Kerze:
+Long (Short umgekehrt), geprüft alle 5 Minuten:
 
-1. Die Kerze schliesst über dem Hoch der letzten 20 Kerzen (5 Stunden), mit mindestens 3-mal so viel Volumen wie im Schnitt der letzten 24 Stunden.
+1. Schub: Der Kurs steigt in 15 Minuten über das Hoch der 5 Stunden davor, mit mindestens 3-mal so viel Volumen wie im Schnitt der letzten 24 Stunden.
 2. Der Kurs steht über der EMA 50 auf 1 Stunde **und** auf 4 Stunden.
 3. Der Coin ist in der letzten Stunde um mehr als 1.5 ATR (1 Stunde) gestiegen, **und Bitcoin ebenso** (an seiner eigenen ATR gemessen).
 4. Der Markt war vorher ruhig: ATR (1 Stunde) kleiner als ihr Median der letzten 30 Tage.
 5. Montag bis Freitag (UTC). Am Wochenende war der Vorteil im Test nahe null.
-6. Mindestens 3 von 6 Qualitätspunkten: sehr ruhiger Markt davor, viel Volumen in der ganzen Stunde, frischer Trend (tiefer ADX), Bitcoin besonders stark,
+6. Mindestens 4 von 6 Qualitätspunkten: sehr ruhiger Markt davor, viel Volumen in der ganzen Stunde, frischer Trend (tiefer ADX), Bitcoin besonders stark,
    Ethereum besonders stark, Platz bis zur nächsten runden Zahl. Herleitung und alle geprüften Faktoren: [`faktoren.md`](faktoren.md).
 
-Stop 1.5 ATR (1 Stunde), Ziel 1.5-mal so weit, nach 12 Stunden Schluss. Coins BTC, ETH, SOL (Vorgabe). Pause nach 3 Verlusten an einem Tag.
+Stop 1.5 ATR (1 Stunde), Ziel doppelt so weit (1:2), nach 12 Stunden Schluss. Coins BTC, ETH, SOL (Vorgabe). Pause nach 3 Verlusten an einem Tag.
+
+Die heutige Fassung stammt aus der Nachtschicht vom 27. auf den 28.12.2026: [`nachtschicht.md`](nachtschicht.md). Die Zahlen unten gehören zur ersten Fassung
+(Prüfung alle 15 Minuten, 3 Punkte, Ziel 1:1.5).
 
 ## Wie gesucht wurde
 
