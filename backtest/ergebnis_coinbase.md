@@ -1,6 +1,6 @@
 # Backtest der aktiven Strategie
 
-Quelle: coinbase, Signale 31.01.2022 bis 25.12.2026, erstellt 2026-12-27 20:40 UTC.  
+Quelle: coinbase, Signale 31.01.2022 bis 25.12.2026, erstellt 2026-12-27 21:11 UTC.  
 Regeln aus `bot/config.py` (TAG): starker Schub in Trendrichtung, Ziel 1.5-mal so weit wie der Stop. Gerechnet wird mit demselben Code wie im Live-Bot.  
 R = Vielfaches des Risikos. USD = Konto 10'000 ohne Zinseszins, Risiko 1 % pro Trade.  
 Zu allen Kosten über 0 % kommt das echte Funding dazu. Rückgang = vom höchsten Kontostand bis zum tiefsten danach.
@@ -63,7 +63,7 @@ Zufällige Kerze im selben Jahr, gleicher Coin und gleiche Abstände, Richtung n
 | Bot | 781 | 52.1 % | +0.279 | +218 | +21'754 | 1.64 | 6 % |
 | Zufall 1 | 781 | 43.9 % | +0.021 | +17 | +1'670 | 1.05 | 20 % |
 | Zufall 2 | 781 | 45.3 % | +0.052 | +41 | +4'092 | 1.11 | 16 % |
-| Zufall 3 | 781 | 43.1 % | -0.022 | -17 | -1'738 | 0.95 | 52 % |
+| Zufall 3 | 781 | 43.3 % | -0.019 | -15 | -1'488 | 0.96 | 50 % |
 | Zufall 4 | 780 | 43.7 % | +0.018 | +14 | +1'428 | 1.04 | 19 % |
 | Zufall 5 | 781 | 43.3 % | +0.004 | +3 | +334 | 1.01 | 21 % |
 
