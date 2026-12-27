@@ -18,7 +18,7 @@
  "closed_day": "2026-12-24",
  "daily_day": "2026-12-26",
  "news": {
-  "date": "2026-12-26",
+  "date": "2026-12-27",
   "earnings": [],
   "errors": [
    "Quartalszahlen: kein TWELVEDATA_API_KEY, Quartalszahlen-Pause aus"
@@ -33,7 +33,7 @@
     "Final GDP q/q"
    ]
   ],
-  "tried": 1798346745.0003054
+  "tried": 1798347645.0003066
  },
  "night": [],
  "sent": [
