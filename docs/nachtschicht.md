@@ -26,6 +26,7 @@ R = der Betrag, den man pro Trade riskiert.
 | Einstieg von Hand 15 Minuten später | +0.18 R | +0.28 R |
 
 Die Trefferquote sinkt leicht, weil das Ziel weiter weg ist. Dafür bringt jeder Gewinner 2 R statt 1.5 R, die Gewinnschwelle liegt bei 33 statt 40 % Treffer.
+Längste Verlustserie (Binance ab 2018): 11 Trades. Längste Zeit bis zu einem neuen Höchststand: 217 Tage. Signale gab es an rund 28 % der Werktage (ab 2023).
 Das Ziel liegt ab 2023 in der Mitte bei 1.4 % (BTC), 1.9 % (ETH) und 2.8 % (SOL). Ein Trade dauert in der Mitte 2.6 Stunden, es gibt rund 3 Signale pro Woche.
 
 | Jahr (Binance) | Trades | Treffer | pro Trade |
@@ -71,6 +72,7 @@ Das Ziel liegt ab 2023 in der Mitte bei 1.4 % (BTC), 1.9 % (ETH) und 2.8 % (SOL)
 | 7 und 8 Takt | alle 5 statt 15 Minuten prüfen, Punktzahl, Stopweite, Wiedereinstieg | 22 | mit 4 Punkten gleich viele, aber bessere Signale |
 | 9 Lernende Modelle | lineares Modell und LightGBM mit 85 Merkmalen | 20 | nicht klar besser als die sechs Punkte |
 | 10 Später einsteigen | 5 bis 60 Minuten nach der Meldung, je nach Kurs | | lohnt sich noch, solange der Kurs weniger als 0.5 R gelaufen ist |
+| 11 Zuverlässigkeit | verspätet gelieferte 5-Minuten-Kerzen | | werden beim nächsten Durchlauf nachgeholt, keine Regeländerung |
 
 Ziel 1:2.5 und 1:3 brachten im Test noch mehr. Sie liegen aber bei SOL oft über 3.5 bis 4 % und damit bei den Zielen, die Fabian zu gross fand.
 Darum blieb es bei 1:2.
