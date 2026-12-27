@@ -1,6 +1,6 @@
 # Backtest der aktiven Strategie
 
-Quelle: binance, Signale 01.02.2018 bis 24.12.2026, erstellt 2026-12-27 21:16 UTC.  
+Quelle: binance, Signale 01.02.2018 bis 24.12.2026, erstellt 2026-12-27 20:45 UTC.  
 Regeln aus `bot/config.py` (TAG): starker Schub in Trendrichtung, Ziel 1.5-mal so weit wie der Stop. Gerechnet wird mit demselben Code wie im Live-Bot.  
 R = Vielfaches des Risikos. USD = Konto 10'000 ohne Zinseszins, Risiko 1 % pro Trade.  
 Zu allen Kosten über 0 % kommt das echte Funding dazu. Rückgang = vom höchsten Kontostand bis zum tiefsten danach.
