@@ -18,6 +18,7 @@ import math
 import os
 import random
 import sys
+import time
 import urllib.error
 import urllib.request
 import zipfile
@@ -40,8 +41,15 @@ def _archiv(pfad, ordner):
     """Zeilen einer Archivdatei, lokal zwischengespeichert."""
     lokal = os.path.join(ordner, os.path.basename(pfad))
     if not os.path.exists(lokal):
-        with urllib.request.urlopen(f"{ARCHIV}/{pfad}", timeout=60) as r:
-            roh = r.read()
+        for versuch in range(5):
+            try:
+                with urllib.request.urlopen(f"{ARCHIV}/{pfad}", timeout=60) as r:
+                    roh = r.read()
+                break
+            except OSError as e:
+                if getattr(e, "code", 500) < 500 or versuch == 4:      # 404 = Datei gibt es nicht
+                    raise
+                time.sleep(2 * (versuch + 1))
         with open(lokal, "wb") as f:
             f.write(roh)
     with zipfile.ZipFile(lokal) as z, z.open(z.namelist()[0]) as f:
