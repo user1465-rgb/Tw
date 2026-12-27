@@ -96,3 +96,7 @@ verteilen die Signale besser und bleiben auch mit Nachbarwerten (n 15–40, Volu
 
 **Risiko:** 0.5 % statt 1 % pro Trade, denn bis zu 12 Trades laufen gleichzeitig (zusammen höchstens 6 %). Die Tagesbremse greift nach 6 statt 3 Verlusten,
 das ist gleich viel Geld wie vorher. Eine Grenze pro Richtung brachte weniger Signale und keinen kleineren Rückgang.
+
+**Gegenprobe mit Coinbase-Kursen** (wie live, 2022 bis 2026, `backtest/ergebnis_coinbase.md`): 4122 Trades, 2.3 pro Tag, 38 % Treffer, +0.14 R (+0.06 bis +0.23)
+ohne Kosten, jedes Jahr im Plus, Rückgang 14 %. Zufällige Einstiege bringen dort im Mittel +0.02 R. Mit 0.15 % Kosten bleiben +0.08 R, ab etwa 0.35 % nichts.
+Die 1-Std.-Kerzen allein sind mit 0.15 % Kosten nur noch knapp im Plus (+0.02 R). Als Erwartung gilt diese Gegenprobe, nicht die höhere Binance-Zahl.
