@@ -3,7 +3,7 @@
   "ETH/USD|BO4": {
    "entry": 1609.25,
    "ft": 1798199100,
-   "kurs": 1605.24,
+   "kurs": 1607.98,
    "max_h": 72,
    "of": "passt; Druck1h +63%; Druck4h +46%; OI4h +20.6%; LS 0.74",
    "risk": 72.00208105835239,
@@ -45,6 +45,12 @@
   "tried": 1798403445.0003395
  },
  "night": [],
+ "regeln": {
+  "seit": "2026-12-27 18:00",
+  "strats": [
+   "swing"
+  ]
+ },
  "sent": [
   "BTC/USD|1797878700|SHORT",
   "QQQ (Nasdaq 100)|1797878700|LONG",
