@@ -85,7 +85,7 @@ def losses_today(now):
 
 
 def weekly_report(now, days=7):
-    cut = _z(now - days * 86400).strftime("%Y-%m-%d %H:%M")
+    cut = _z(now - (days - 1) * 86400).strftime("%Y-%m-%d")      # ganze Tage: am Sonntag also ab Montag, wie im Tradekalender
     tr = [t for t in load() if t["ende_zeit"] >= cut]
     alltime = load()
     if not tr:
