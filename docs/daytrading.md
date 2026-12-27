@@ -18,9 +18,9 @@ Stop 1.5 ATR (1 Stunde), Ziel 1.5-mal so weit, nach 12 Stunden Schluss. Coins BT
 
 ## Wie gesucht wurde
 
-43 Einstiegsideen (Ausbruch, Rücksetzer, RSI, Bollinger, VWAP, EMA, Umkehr nach Fehlausbruch, Eröffnungsspannen USA/Europa, Kerzenmuster) mal
+35 Einstiegsideen (Ausbruch, Rücksetzer, RSI, Bollinger, VWAP, EMA, Umkehr nach Fehlausbruch, Eröffnungsspannen USA/Europa, Kerzenmuster) mal
 6 Trendfilter mal 12 Ausstiege, je auf 5- und 15-Minuten-Kerzen, 10 Coins, Binance. Ausgesucht wurde auf 2018 bis 2022, geprüft ab 2023.
-Dazu ein lernendes Modell (LightGBM) mit 30 Merkmalen: Es war nicht besser als die einfachen Regeln.
+Dazu ein lernendes Modell (LightGBM) mit rund 30 Merkmalen: Es war nicht besser als die einfachen Regeln.
 
 - Klar am besten war der Schub mit viel Volumen in Trendrichtung. Rücksetzer im Trend, RSI, VWAP und Muster lagen fast bei null.
 - 5-Minuten-Kerzen waren schlechter als 15-Minuten-Kerzen.
