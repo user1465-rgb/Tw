@@ -3,7 +3,7 @@
   "ETH/USD|BO4": {
    "entry": 1609.25,
    "ft": 1798199100,
-   "kurs": 1604.07,
+   "kurs": 1605.24,
    "max_h": 72,
    "of": "passt; Druck1h +63%; Druck4h +46%; OI4h +20.6%; LS 0.74",
    "risk": 72.00208105835239,
@@ -42,7 +42,7 @@
     "FOMC Meeting Minutes"
    ]
   ],
-  "tried": 1798399845.0002155
+  "tried": 1798403445.0003395
  },
  "night": [],
  "sent": [
