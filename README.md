@@ -73,7 +73,7 @@ Ohne Key holt der Bot die QQQ/SPY-Kurse von Yahoo. Mit Key (stabiler): auf twelv
 
 ## Signale im TradingView-Chart einzeichnen
 `tradingview/bot_signale.pine` ist ein Indikator mit denselben Regeln wie der Bot. Er zeichnet Einstieg, Stop-Loss und Ziel in den Chart
-(`COINBASE:BTCUSD`, `COINBASE:ETHUSD` oder `COINBASE:SOLUSD`, immer 15 Minuten) und handelt nicht. Einrichten: Text in den Pine Editor kopieren, speichern, zum Chart hinzufügen.
+(`COINBASE:BTCUSD`, `COINBASE:ETHUSD` oder `COINBASE:SOLUSD`, immer 5 Minuten) und handelt nicht. Einrichten: Text in den Pine Editor kopieren, speichern, zum Chart hinzufügen.
 Massgebend ist die Telegram-Meldung. Werden Regeln in `bot/` geändert, muss der Indikator von Hand nachgezogen werden.
 
 ## Kosten / GitHub-Minuten

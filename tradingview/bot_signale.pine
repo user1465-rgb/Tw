@@ -1,23 +1,26 @@
 //@version=6
 // Tw Bot-Signale: zeichnet die Daytrading-Signale des Telegram-Bots in den Chart (Einstieg, Stop-Loss, Ziel).
 // Handelt nicht. Massgebend ist immer die Telegram-Meldung.
-// Chart: COINBASE:BTCUSD, COINBASE:ETHUSD oder COINBASE:SOLUSD, immer 15 Minuten.
+// Chart: COINBASE:BTCUSD, COINBASE:ETHUSD oder COINBASE:SOLUSD, immer 5 Minuten.
 // Regeln wie in bot/config.py (TAG), bot/strategy.py, bot/trade.py und bot/run.py. Dort etwas geaendert? Hier nachziehen.
-// Stand: Daytrading-Schub auf 15-Min-Kerzen mit Trend auf 1 und 4 Stunden (docs/daytrading.md, seit 27.12.2026).
+// Stand: Daytrading-Schub, geprueft alle 5 Minuten, mit Trend auf 1 und 4 Stunden (docs/daytrading.md, seit 27.12.2026).
 indicator("Tw Bot-Signale", overlay = true, max_boxes_count = 500, max_labels_count = 500, max_lines_count = 500)
 
 zeigeAlte = input.bool(true, "Ältere Beispiele zeigen (grau, nie per Telegram gemeldet)")
-rr = input.float(1.5, "Ziel: so oft so weit weg wie der Stop-Loss (Bot: 1.5)", minval = 1, maxval = 5, step = 0.1)
+rr = input.float(2.0, "Ziel: so oft so weit weg wie der Stop-Loss (Bot: 2)", minval = 1, maxval = 5, step = 0.1)
 
 // ---------- Einstellungen des Bots ----------
 const string TZ = "Europe/Zurich"
 const int    STUNDE = 3600000               // in Millisekunden
-const int    KERZEN = 20                    // Ausbruch ueber das Hoch / unter das Tief so vieler 15-Min-Kerzen
-const float  VOLUMEN = 3.0                  // Volumen so oft der Schnitt der letzten 24 Std.
+const int    KERZEN = 60                    // Ausbruch ueber das Hoch / unter das Tief so vieler 5-Min-Kerzen vor dem Schub
+const int    FENSTER = 3                    // der Schub sind die letzten 3 Kerzen (15 Min)
+const int    KERZEN_STD = 12                // Kerzen in einer Stunde
+const int    KERZEN_TAG = 288               // Kerzen in 24 Stunden
+const float  VOLUMEN = 3.0                  // Volumen im Schub so oft der Schnitt der letzten 24 Std.
 const float  SCHUB = 1.5                    // Bewegung der letzten Stunde in ATR (1 Std.), beim Coin und bei Bitcoin
 const int    EMA_LEN = 50                   // Trend auf 1 und 4 Std.
 const int    RUHE_KERZEN = 720              // Median der ATR ueber 30 Tage
-const int    PUNKTE_MIN = 3                 // so viele der 6 Qualitaetspunkte braucht ein Signal, Grenzen darunter
+const int    PUNKTE_MIN = 4                 // so viele der 6 Qualitaetspunkte braucht ein Signal, Grenzen darunter
 const float  P_RUHE = 0.81
 const float  P_VOLUMEN = 2.70
 const float  P_ADX = 23.5
@@ -29,7 +32,7 @@ const int    MAX_STD = 12
 const int    MAX_OFFEN = 3                  // Trades gleichzeitig, ueber alle Coins
 const int    MAX_VERLUSTE = 3               // Tagesbremse
 // Ab hier gelten die heutigen Regeln im Bot. Davor sind alle Signale nur Beispiele.
-const int    BOT_START = timestamp("2026-12-27T21:00:00+00:00")
+const int    BOT_START = timestamp("2026-12-27T21:45:00+00:00")
 
 type Trade
     string name
@@ -48,14 +51,15 @@ type Trade
     label text1
 
 // ---------- Kurse und Werte ----------
-// 15 Min: Zeit, Hoch, Tief, Schluss, Ausbruch mit Volumen (1 / -1 / 0), Bewegung und Volumen der letzten Stunde
+// 5 Min: Zeit, Hoch, Tief, Schluss, Ausbruch mit Volumen (1 / -1 / 0), Bewegung und Volumen der letzten Stunde
 kerze() =>
-    schnitt = ta.sma(volume, 96)
-    oben = ta.highest(high, KERZEN)[1]
-    unten = ta.lowest(low, KERZEN)[1]
-    stundeVol = ta.sma(volume, 4)
-    viel = volume > VOLUMEN * schnitt
-    [time, high, low, close, viel and close > oben ? 1 : viel and close < unten ? -1 : 0, close - close[4], stundeVol / schnitt]
+    schnitt = ta.sma(volume, KERZEN_TAG)
+    oben = ta.highest(high, KERZEN)[FENSTER]
+    unten = ta.lowest(low, KERZEN)[FENSTER]
+    viel = ta.sma(volume, FENSTER) > VOLUMEN * schnitt
+    ohneLuecke = time - time[FENSTER] == FENSTER * 300000
+    stundeVol = ta.sma(volume, KERZEN_STD)
+    [time, high, low, close, not viel or not ohneLuecke ? 0 : close > oben ? 1 : close < unten ? -1 : 0, close - close[KERZEN_STD], stundeVol / schnitt]
 
 // 1 Std.: ATR, ATR im Vergleich zu ihrem 30-Tage-Median, ADX, EMA
 stunde() =>
@@ -83,7 +87,7 @@ preis(float x) => str.tostring(x, format.mintick)
 inR(float r) => (r >= 0 ? "+" : "") + str.tostring(r, "0.0") + " R"
 
 chartNr = syminfo.prefix != "COINBASE" ? -1 : syminfo.ticker == "BTCUSD" ? 0 : syminfo.ticker == "ETHUSD" ? 1 : syminfo.ticker == "SOLUSD" ? 2 : -1
-zeitOk = timeframe.period == "15"
+zeitOk = timeframe.period == "5"
 chartOk = chartNr >= 0 and zeitOk
 
 ergebnis(Trade tr, float kurs) =>
@@ -105,7 +109,9 @@ zeichnen(Trade tr, int links, bool echt) =>
     ziele = na(tr.ziel1) ? "\nZiel " + preis(tr.ziel) : "\nZiel 1 " + preis(tr.ziel1) + "\nZiel 2 " + preis(tr.ziel)
     if not na(tr.ziel1)
         tr.linie1 := line.new(links, tr.ziel1, bar_index + 1, tr.ziel1, color = gut, style = line.style_dashed)
-    txt = (echt ? "" : "Beispiel\n") + (long ? "LONG " : "SHORT ") + tr.name + "\nEinstieg " + preis(tr.einstieg) + "\nStop-Loss " + preis(tr.stop) + ziele
+    // Ab der Mitte zwischen Stop und Ziel waere der Stop weiter weg als das Ziel
+    spaetestens = na(tr.ziel1) ? "\nEinsteigen nur " + (long ? "unter " : "über ") + preis((tr.stop + tr.ziel) / 2) : ""
+    txt = (echt ? "" : "Beispiel\n") + (long ? "LONG " : "SHORT ") + tr.name + "\nEinstieg " + preis(tr.einstieg) + spaetestens + "\nStop-Loss " + preis(tr.stop) + ziele
     tr.text1 := label.new(links, na(tr.ziel1) ? tr.stop : tr.einstieg, txt, style = not na(tr.ziel1) ? label.style_label_right : long ? label.style_label_up : label.style_label_down, color = echt ? (long ? color.green : color.red) : color.new(color.gray, 40), textcolor = color.white, size = size.small)
 
 // ---------- Zustand ----------
@@ -139,7 +145,7 @@ if barstate.isconfirmed and chartOk
                 label.delete(weg.text1)
             offen.set(i, na)
         if jetzt == BOT_START               // fehlt, wenn der Chart nicht so weit zurueckreicht
-            alt = Trade.new("Ausbruch 4 Std. (alte Regeln)", 1, 1609.25, 1537.247919, 1663.251561, 1825.256243, 72.002081, timestamp("2026-12-25T12:00:00+00:00"), 72, false)
+            alt = Trade.new("Ausbruch 4 Std. (alte Regeln)", 1, 1609.25, 1537.247919, 1663.251561, 1825.256243, 72.002081, timestamp("2026-12-25T11:50:00+00:00"), 72, false)
             if chartNr == 1
                 zeichnen(alt, bar_index - int((jetzt - alt.zeit) / (timeframe.in_seconds() * 1000)), true)
             offen.set(3, alt)
@@ -243,10 +249,10 @@ zelle(int spalte, int zeile, string txt, color farbe) =>
 
 if barstate.islast
     if not chartOk
-        zelle(0, 0, chartNr < 0 ? "Bitte COINBASE:BTCUSD, ETHUSD oder SOLUSD öffnen" : "Bitte 15 Minuten einstellen", color.orange)
+        zelle(0, 0, chartNr < 0 ? "Bitte COINBASE:BTCUSD, ETHUSD oder SOLUSD öffnen" : "Bitte 5 Minuten einstellen", color.orange)
     else
         zelle(0, 0, "Bot-Trades", color.white)
-        zelle(1, 0, "Daytrading", color.white)
+        zelle(1, 0, "Daytrading 5 Min", color.white)
         for platz = 0 to 3
             Trade t = offen.get(platz)
             if platz < 3 or not na(t)
