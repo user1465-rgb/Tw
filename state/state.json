@@ -1,5 +1,31 @@
 {
  "active": {
+  "BTC/USD|BO1": {
+   "entry": 49787.71,
+   "ft": 1798361100,
+   "max_h": 72,
+   "of": "passt; Druck1h +44%; Druck4h +5%; OI4h -0.9%; LS 0.71",
+   "risk": 557.3307306184495,
+   "rr": 0.5,
+   "side": "LONG",
+   "sl": 49230.37926938155,
+   "strat": "Trend-Ausbruch 1 Std.",
+   "t": 1798358400,
+   "tp": 50066.37536530922
+  },
+  "ETH/USD|BO1": {
+   "entry": 1598.14,
+   "ft": 1798361100,
+   "max_h": 72,
+   "of": "dagegen; Druck1h -28%; Druck4h -41%; OI4h -1.2%; LS 0.75",
+   "risk": 19.26009093387164,
+   "rr": 0.5,
+   "side": "LONG",
+   "sl": 1578.8799090661284,
+   "strat": "Trend-Ausbruch 1 Std.",
+   "t": 1798358400,
+   "tp": 1607.770045466936
+  },
   "ETH/USD|BO4": {
    "entry": 1609.25,
    "ft": 1798199100,
@@ -13,6 +39,19 @@
    "t": 1798185600,
    "tp": 1825.256243175057,
    "tp1": 1663.2515607937644
+  },
+  "SOL/USD|BO1": {
+   "entry": 60.46,
+   "ft": 1798361100,
+   "max_h": 72,
+   "of": "gemischt; Druck1h -5%; Druck4h +12%; OI4h +13.0%; LS 0.73",
+   "risk": 0.7578123226843321,
+   "rr": 0.5,
+   "side": "LONG",
+   "sl": 59.70218767731567,
+   "strat": "Trend-Ausbruch 1 Std.",
+   "t": 1798358400,
+   "tp": 60.838906161342166
   }
  },
  "closed_day": "2026-12-24",
@@ -58,6 +97,9 @@
   "ETH/USD|BO2|1798192800|LONG",
   "ETH/USD|BO4|1798185600|LONG",
   "SOL/USD|BO2|1798192800|LONG",
-  "ETH/USD|BO1|1798354800|LONG"
+  "ETH/USD|BO1|1798354800|LONG",
+  "BTC/USD|BO1|1798358400|LONG",
+  "ETH/USD|BO1|1798358400|LONG",
+  "SOL/USD|BO1|1798358400|LONG"
  ]
 }
