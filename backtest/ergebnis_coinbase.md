@@ -1,6 +1,6 @@
 # Backtest der aktiven Strategie
 
-Quelle: coinbase, Signale 24.03.2022 bis 16.12.2026, erstellt 2026-12-27 17:15 UTC.  
+Quelle: coinbase, Signale 24.03.2022 bis 16.12.2026, erstellt 2026-12-27 14:20 UTC.  
 Regeln aus `bot/config.py` (SWING): Ausbruch mit viel Volumen, Ziel 2-mal so weit wie der Stop. Gerechnet wird mit demselben Code wie im Live-Bot.  
 R = Vielfaches des Risikos. USD = Konto 10'000 ohne Zinseszins, Position höchstens so gross wie das Konto.  
 Zu allen Kosten über 0 % kommt das echte Funding dazu. Rückgang = vom höchsten Kontostand bis zum tiefsten danach.
@@ -70,11 +70,11 @@ Zufällige Kerze im selben Jahr, gleicher Coin und gleiche Abstände, Richtung n
 | Einstieg | Trades | Treffer | Ø R | Summe R | USD | Profit-Faktor | max. Rückgang |
 |---|---|---|---|---|---|---|---|
 | Bot | 260 | 46.5 % | +0.311 | +81 | +8'084 | 1.59 | 11 % |
-| Zufall 1 | 258 | 32.6 % | -0.073 | -19 | -1'893 | 0.89 | 39 % |
-| Zufall 2 | 256 | 36.3 % | +0.052 | +13 | +1'344 | 1.09 | 29 % |
-| Zufall 3 | 256 | 35.2 % | -0.005 | -1 | -126 | 0.99 | 29 % |
-| Zufall 4 | 258 | 35.7 % | +0.006 | +2 | +158 | 1.01 | 34 % |
-| Zufall 5 | 257 | 38.9 % | +0.116 | +30 | +2'982 | 1.19 | 23 % |
+| Zufall 1 | 258 | 32.6 % | -0.074 | -19 | -1'905 | 0.89 | 39 % |
+| Zufall 2 | 256 | 35.9 % | +0.042 | +11 | +1'077 | 1.07 | 32 % |
+| Zufall 3 | 256 | 35.5 % | +0.005 | +1 | +139 | 1.01 | 28 % |
+| Zufall 4 | 258 | 35.3 % | +0.001 | +0 | +18 | 1.00 | 35 % |
+| Zufall 5 | 257 | 38.9 % | +0.110 | +28 | +2'824 | 1.18 | 22 % |
 
 ## Ausführung (ohne Kosten)
 
