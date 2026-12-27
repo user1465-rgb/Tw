@@ -158,6 +158,9 @@ def signal_text(name, kind, s, test=False, of=None):
             f"Take-Profit:  {fmt_price(s['tp'])}  ({pct(s['tp']):+.2f} %)",
             f"Chance/Risiko: 1:{s.get('rr', C.RR):g}",
         ]
+        if kind == "crypto":
+            mitte = (s["sl"] + s["tp"]) / 2       # ab hier waere der Stop weiter weg als das Ziel
+            lines.append(f"Einsteigen nur, solange der Kurs {'unter' if long else 'über'} {fmt_price(mitte)} ist")
     if kind == "crypto":
         h = risiko.hebel(s, risiko.FUTURES)
         lines += [f"Grösse: {C.RISK_PCT * s['entry'] / s['risk']:.0f} % deines Kontos, dann riskierst du {C.RISK_PCT:g} %",

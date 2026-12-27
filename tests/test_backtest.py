@@ -289,7 +289,7 @@ class SignalLive(unittest.TestCase):
     def test_meldung_in_prozent_statt_usd(self):
         s = dict(side="LONG", entry=100.0, sl=99.0, tp=101.5, risk=1.0, rr=1.5, t=self.T, tf=15, max_h=12, strat="x", reasons=["y"])
         text = run.signal_text("BTC/USD", "crypto", s)
-        for x in ("Chance/Risiko: 1:1.5", "(+1.50 %)", "Grösse: 100 % deines Kontos", "Hebel: höchstens 5×", "Nach 12 Std."):
+        for x in ("Chance/Risiko: 1:1.5", "(+1.50 %)", "solange der Kurs unter 100.25 ist", "Grösse: 100 % deines Kontos", "Hebel: höchstens 5×", "Nach 12 Std."):
             self.assertIn(x, text)
         self.assertNotIn(" USD", text.replace("BTC/USD", ""))
 

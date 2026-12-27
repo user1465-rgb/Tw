@@ -2,6 +2,9 @@
 
 Auftrag: jeden Faktor einzeln und kombiniert gegen die bisherigen Regeln testen und nur einbauen, was messbar hilft. Coins: BTC, ETH, SOL.
 
+**Nachtrag:** In der Nachtschicht wurden daraus 4 von 6 Punkten, Prüfung alle 5 Minuten und Ziel 1:2, siehe [`nachtschicht.md`](nachtschicht.md). Die Zahlen hier
+gelten für die erste Fassung mit 3 Punkten.
+
 ## Ergebnis
 
 Von 85 geprüften Messgrössen hilft **keine einzelne** stark genug, um allein über einen Trade zu entscheiden. Sechs zusammen als einfaches
@@ -118,8 +121,8 @@ BTC, ETH und SOL bewegen sich oft gemeinsam: Drei Trades in dieselbe Richtung si
 brachten pro Trade gleich viel, aber weniger Gewinn insgesamt. Es bleibt bei höchstens 3 Trades und der Pause nach 3 Verlusten an einem Tag.
 Schlimmster Tag im Test: 4 R (bei 1 % Risiko pro Trade also rund 4 % vom Konto).
 
-## Offen: Ziel 1:2 statt 1:1.5
+## Ziel 1:2 statt 1:1.5
 
 Mit Ziel 1:2 wäre der Gewinn pro Trade in allen Zeiträumen und auch bei den anderen Coins höher (neue Regeln ab 2023: +0.33 statt +0.24 R).
 Dafür weniger Treffer (48 statt 50 %), ein weiter entferntes Ziel (in der Mitte 1.9 statt 1.4 %) und längere Trades (3.2 statt 2.2 Stunden).
-Das ändert die Strategie und nicht einen Zusatzfaktor, darum entscheidet Fabian.
+In der Nachtschicht geprüft und übernommen, siehe [`nachtschicht.md`](nachtschicht.md).
