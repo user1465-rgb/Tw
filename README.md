@@ -14,7 +14,7 @@ Keine Anlageberatung.
   - Stop-Loss 2.5 × ATR, **Take-Profit doppelt so weit weg (Chance/Risiko 1:2)**. Höchstens 45 Tage halten, meistens sind es etwa 6 Tage.
   - Pro Coin höchstens 1 offener Trade. Etwa ein Signal pro Woche.
   - Backtest 2018–2026 ohne Gebühren: 51 % Treffer (Gewinnschwelle bei 1:2 ist 33 %), im Schnitt +0.48 R pro Trade, kein Jahr im Minus.
-    Schwächere Jahre: 2024 und 2025 mit rund +0.2 R. Warum genau diese Regeln: [`docs/swing.md`](docs/swing.md).
+    Mit Coinbase-Kursen seit 2022: 47 % und +0.31 R. Schwächere Jahre: 2024 und 2025 mit +0.1 bis +0.2 R. Warum genau diese Regeln: [`docs/swing.md`](docs/swing.md).
 - **Positionsgrösse:** 1 % Risiko von 10'000 USD = 100 USD. Jede Meldung nennt den höchsten sinnvollen Hebel (isoliert, höchstens 5×):
   Die Liquidation muss mindestens doppelt so weit weg sein wie der Stop.
 - Der Bot meldet Ziel, Stop und Zeitablauf.

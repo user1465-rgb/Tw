@@ -52,12 +52,16 @@ Das passt zur Literatur: Trendfolge funktioniert bei Krypto, Kaufen am Tief seit
 Vollständig in [`backtest/ergebnis.md`](../backtest/ergebnis.md). Ohne Kosten: 397 Trades, 51 % Treffer, +0.48 R (95-%-Bereich +0.29 bis +0.65).
 Ab 2023: +0.41 R bei 48 % Treffern. Mit 0.15 % Kosten und Funding insgesamt +0.43 R: Bei Swing-Trades spielen Gebühren kaum eine Rolle.
 
+**Gegenprobe mit Coinbase-Kursen und -Volumen** (wie im Betrieb, März 2022 bis Dezember 2026,
+[`backtest/ergebnis_coinbase.md`](../backtest/ergebnis_coinbase.md)): 260 Trades, 47 % Treffer, +0.31 R (+0.08 bis +0.53), grösster Rückgang 11 %,
+kein Jahr im Minus. Zufällige Einstiege im Trend brachten dort -0.07 bis +0.11 R. Das ist die beste Schätzung für den Live-Bot.
+
 ## Was man wissen muss
 
 - Stopweite und Zeitebenen wurden festgelegt, als die Zahlen ab 2023 schon bekannt waren. Die Zahl +0.41 R ist darum eher zu schön;
   realistisch ist etwas zwischen +0.14 und +0.4 R pro Trade.
 - Shorts sind viel schwächer als Longs (+0.21 gegen +0.71 R) und ab 2023 fast bei null (+0.09 R).
-- 2024 und 2025 brachten nur rund +0.2 R pro Trade.
+- 2024 und 2025 brachten nur rund +0.2 R pro Trade, mit Coinbase-Kursen +0.1 R.
 - 9 Verluste hintereinander kamen vor. BTC, ETH und SOL verlieren oft gleichzeitig.
 - Hebel macht die Strategie nicht besser. Er senkt nur den Einsatz pro Trade; das Risiko bestimmt der Stop.
 
