@@ -4,9 +4,9 @@ Aufruf:
   python bot/backtest.py --quelle binance  [--von 2018-01] [--ordner DIR]   langer Test (Archiv, gratis)
   python bot/backtest.py --quelle coinbase [--tage 730]                     Gegenprobe mit den Live-Kursen
 
-Signale kommen aus strategy.swing, Ausstiege aus trade.follow, Termine, Ruhezeit und
-Positionsgroesse aus trade. simulate() bildet nur den Ablauf von run.main() nach
-(BTC/ETH/SOL, je Coin ein Trade, Nachtsignale um 07:00, Tagesbremse).
+Signale kommen aus strategy.tag, Ausstiege aus trade.follow, Ruhezeit und Positionsgroesse
+aus trade. simulate() bildet nur den Ablauf von run.main() nach (je Coin ein Trade,
+hoechstens C.MAX_OFFEN zusammen, Tagesbremse).
 tests/test_backtest.py laesst den echten run.main() mit gestellter Uhr laufen und
 vergleicht die Trades.
 """
@@ -18,6 +18,7 @@ import math
 import os
 import random
 import sys
+import time
 import urllib.error
 import urllib.request
 import zipfile
@@ -28,7 +29,7 @@ sys.path.insert(0, os.path.dirname(__file__))
 import config as C  # noqa: E402
 import data  # noqa: E402
 import strategy  # noqa: E402
-from trade import ZH, follow, position, swing_termin  # noqa: E402
+from trade import ZH, follow, is_quiet, position  # noqa: E402
 
 Q = 900                       # 15 Minuten, Takt des Live-Bots
 ARCHIV = "https://s3-ap-northeast-1.amazonaws.com/data.binance.vision/data"
@@ -40,8 +41,15 @@ def _archiv(pfad, ordner):
     """Zeilen einer Archivdatei, lokal zwischengespeichert."""
     lokal = os.path.join(ordner, os.path.basename(pfad))
     if not os.path.exists(lokal):
-        with urllib.request.urlopen(f"{ARCHIV}/{pfad}", timeout=60) as r:
-            roh = r.read()
+        for versuch in range(5):
+            try:
+                with urllib.request.urlopen(f"{ARCHIV}/{pfad}", timeout=60) as r:
+                    roh = r.read()
+                break
+            except OSError as e:
+                if getattr(e, "code", 500) < 500 or versuch == 4:      # 404 = Datei gibt es nicht
+                    raise
+                time.sleep(2 * (versuch + 1))
         with open(lokal, "wb") as f:
             f.write(roh)
     with zipfile.ZipFile(lokal) as z, z.open(z.namelist()[0]) as f:
@@ -118,15 +126,22 @@ def tag(ts):
     return datetime.fromtimestamp(ts, tz=timezone.utc).astimezone(ZH).date()
 
 
-def signals(bars, hours):
-    """{Termin: Signal} aus dem Live-Code. Faellt mehreres auf denselben Termin, gilt die laengste Kerze."""
-    h1 = data.resample(bars, "crypto", 60)
-    out = {}
-    for h in hours:
-        for x in strategy.swing(strategy.group_hours(h1, h), h):
-            if x:
-                out.setdefault(swing_termin(x["close_t"]), x)
-    return out
+def umfelder(markets):
+    return {m: strategy.Umfeld(data.resample(b, "crypto", 60)) for m, b in markets.items()}
+
+
+def signals(markets, umfeld=None, p=None):
+    """Alle Signale als [(Meldung, Platz in der Coinliste, Coin, Signal)] in der Reihenfolge, in der run.main() sie prueft."""
+    umfeld = umfeld or umfelder(markets)
+    pos = {m: {b["t"]: i for i, b in enumerate(markets[m])} for m in ("BTC/USD", "ETH/USD") if m in markets}
+    out = []
+    for km, (m, bs) in enumerate(markets.items()):
+        for i in range(len(bs)):
+            leit = [(markets[x], k.get(bs[i]["t"]), umfeld[x]) for x, k in pos.items()]
+            s = strategy.tag(bs, i, umfeld[m], *leit, p=p)
+            if s and not is_quiet(s["t"] + Q):
+                out.append((s["t"] + Q, km, m, s))
+    return sorted(out, key=lambda x: x[:2])
 
 
 def outcome(bars, i, sig):
@@ -141,29 +156,26 @@ def fill(res, sig, bar):
     return min(bar["o"], sig["sl"]) if sig["side"] == "LONG" else max(bar["o"], sig["sl"])
 
 
-def simulate(markets, hours=None, start=None, end=None, brake=True):
-    """markets: {'BTC/USD': 15-Min-Kerzen}. Rueckgabe: abgeschlossene Trades in Signalreihenfolge."""
-    hours = tuple(hours or C.SWING["hours"])
+def simulate(markets, start=None, end=None, brake=True, sig=None):
+    """markets: {'BTC/USD': 15-Min-Kerzen}, BTC muss dabei sein. Rueckgabe: abgeschlossene Trades in Signalreihenfolge."""
     pos = {m: {b["t"]: i for i, b in enumerate(bs)} for m, bs in markets.items()}
-    termine = sorted((t, k, m, x) for k, (m, b) in enumerate(markets.items()) for t, x in signals(b, hours).items())
-    frei, verluste, trades = {m: 0 for m in markets}, [], []
-    for t, k, m, x in termine:
-        if t < (start or 0) or t > (end or math.inf) or t < frei[m] or t - Q not in pos[m]:
+    offen, verluste, trades = {}, defaultdict(list), []          # offen: Coin -> frei ab
+    for t, _, m, sg in sig or signals(markets):
+        if t < (start or 0) or t > (end or math.inf):
             continue
-        if brake and sum(tag(z) == tag(t) for z, kz in verluste if (z, kz) <= (t, k)) >= C.MAX_LOSSES_PER_DAY:
+        offen = {k: z for k, z in offen.items() if z > t}
+        if m in offen or len(offen) >= C.MAX_OFFEN or (brake and sum(z <= t for z in verluste[tag(t)]) >= C.MAX_LOSSES_PER_DAY):
             continue
-        i = pos[m][t - Q]                    # letzte fertige Kerze: ihr Schlusskurs ist der Einstieg
-        sg = strategy.swing_trade(x, markets[m][i]["c"], t - Q)
-        res = outcome(markets[m], i + 1, sg)
-        if res is None:                      # am Datenende offen: zaehlt nicht, blockiert aber den Coin
-            frei[m] = math.inf
+        res = outcome(markets[m], pos[m][t - Q] + 1, sg)
+        if res is None:                      # am Datenende offen: zaehlt nicht, belegt aber den Platz
+            offen[m] = math.inf
             continue
-        frei[m] = res["t"] + Q
+        offen[m] = ende = res["t"] + Q
         if round(res["r"], 2) < 0:
-            verluste.append((frei[m], k))      # run.main() geht die Coins der Reihe nach durch
-        trades.append(dict(coin=m, tf=x["tf"], side=sg["side"], signal=x["close_t"], gemeldet=t, entry=sg["entry"], sl=sg["sl"],
-                           tp=sg["tp"], risk=sg["risk"], volumen=x["volumen"], reason=res["reason"], exit=res["price"], r=res["r"],
-                           ende=res["t"] + Q, fill=fill(res, sg, markets[m][pos[m][res["t"]]])))
+            verluste[tag(ende)].append(ende)
+        trades.append(dict(coin=m, tf=sg["tf"], side=sg["side"], signal=t, gemeldet=t, entry=sg["entry"], sl=sg["sl"], tp=sg["tp"],
+                           risk=sg["risk"], volumen=sg["volumen"], reason=res["reason"], exit=res["price"], r=res["r"], ende=ende,
+                           fill=fill(res, sg, markets[m][pos[m][res["t"]]])))
     return trades
 
 
@@ -246,37 +258,39 @@ def interval(trades, kosten=0.0, runs=2000):
     return means[int(0.025 * runs)], means[int(0.975 * runs)]
 
 
-def random_entries(trades, markets, runde=1):
-    """Vergleich: zufaellige Kerze im selben Jahr (gleicher Coin, gleiche Zeitebene), Richtung = Seite der EMA 200.
+def random_entries(trades, markets, umfeld, runde=1):
+    """Vergleich: zufaellige 15-Min-Kerze im selben Jahr (gleicher Coin), Richtung = Trend auf 1 Std. und 4 Std., gleiche Abstaende.
 
     Die Richtung darf nicht vom echten Trade kommen: kurz vor einem Long-Ausbruch ist der Kurs gestiegen, ein
     zufaelliger Long davor haette also in die Zukunft geschaut.
     """
-    rnd = random.Random(runde)
-    pos = {m: {b["t"]: i for i, b in enumerate(bs)} for m, bs in markets.items()}
+    rnd, p = random.Random(runde), C.TAG
     jahr = lambda t: datetime.fromtimestamp(t, tz=timezone.utc).year  # noqa: E731
-    kerzen = defaultdict(list)
+    grenzen, out = {}, []
     for m, bs in markets.items():
-        h1 = data.resample(bs, "crypto", 60)
-        for tf in {t["tf"] for t in trades}:
-            g = strategy.group_hours(h1, tf // 60)
-            c = [b["c"] for b in g]
-            a, e = strategy.ind.atr([b["h"] for b in g], [b["l"] for b in g], c, C.ATR_LEN), strategy.ind.ema(c, C.SWING["ema"])
-            for i in range(C.SWING["ema"], len(g)):
-                kerzen[m, tf, jahr(g[i]["t"] + tf * 60)].append((g[i]["t"], a[i], "LONG" if c[i] > e[i] else "SHORT"))
-    out = []
+        for i, b in enumerate(bs):
+            a, _ = grenzen.get((m, jahr(b["t"])), (i, i))
+            grenzen[m, jahr(b["t"])] = (a, i)
     for t in trades:
-        m, sek = t["coin"], t["tf"] * 60
-        z, atr, side = rnd.choice(kerzen[m, t["tf"], jahr(t["signal"])])
-        g = swing_termin(z + sek)
-        if g - Q not in pos[m]:
+        m = t["coin"]
+        bs, (a, b) = markets[m], grenzen[m, jahr(t["signal"])]
+        for _ in range(100):
+            i = rnd.randint(a, b)
+            c, z = bs[i]["c"], bs[i]["t"] + Q
+            u = umfeld[m].stand(z)
+            g = 0 if not u else (c > u["e1"]) + (c > u["e4"]) - 1
+            if g:
+                break
+        else:
             continue
-        i = pos[m][g - Q]
-        s = strategy.swing_trade(dict(side=side, atr=atr, t=z), markets[m][i]["c"], g - Q)
-        res = outcome(markets[m], i + 1, s)
+        risk = p["sl_atr"] * u["atr"]
+        s = dict(side="LONG" if g > 0 else "SHORT", entry=c, risk=risk, sl=c - g * risk, tp=c + g * p["rr"] * risk, t=bs[i]["t"], ft=bs[i]["t"],
+                 max_h=p["max_h"])
+        res = outcome(bs, i + 1, s)
         if res:
-            out.append(dict(t, **{k: s[k] for k in ("side", "entry", "risk", "sl", "tp")}, signal=z + sek, gemeldet=g, exit=res["price"],
-                            fill=fill(res, s, markets[m][pos[m][res["t"]]]), ende=res["t"] + Q, reason=res["reason"]))
+            k = next(j for j in range(i + 1, len(bs)) if bs[j]["t"] == res["t"])
+            out.append(dict(t, **{x: s[x] for x in ("side", "entry", "risk", "sl", "tp")}, signal=z, gemeldet=z, exit=res["price"],
+                            fill=fill(res, s, bs[k]), ende=res["t"] + Q, reason=res["reason"]))
     return out
 
 
@@ -309,7 +323,8 @@ def row(name, s):
 
 
 def report(markets, quelle, saetze):
-    tr = add_funding(simulate(markets), saetze)
+    umfeld = umfelder(markets)
+    tr = add_funding(simulate(markets, sig=signals(markets, umfeld)), saetze)
     if not tr:
         raise SystemExit("Keine Trades im Zeitraum")
     k = C.KOSTEN_FUTURES
@@ -317,20 +332,17 @@ def report(markets, quelle, saetze):
     L = ["# Backtest der aktiven Strategie", "",
          f"Quelle: {quelle}, Signale {d(tr[0]['signal']):%d.%m.%Y} bis {d(tr[-1]['signal']):%d.%m.%Y}, "
          f"erstellt {datetime.now(timezone.utc):%Y-%m-%d %H:%M} UTC.  ",
-         f"Regeln aus `bot/config.py` (SWING): Ausbruch mit viel Volumen, Ziel {C.SWING['rr']:g}-mal so weit wie der Stop. "
+         f"Regeln aus `bot/config.py` (TAG): starker Schub in Trendrichtung, Ziel {C.TAG['rr']:g}-mal so weit wie der Stop. "
          "Gerechnet wird mit demselben Code wie im Live-Bot.  ",
-         "R = Vielfaches des Risikos. USD = Konto 10'000 ohne Zinseszins, Position höchstens so gross wie das Konto.  ",
+         f"R = Vielfaches des Risikos. USD = Konto 10'000 ohne Zinseszins, Risiko {C.RISK_PCT:g} % pro Trade.  ",
          "Zu allen Kosten über 0 % kommt das echte Funding dazu. Rückgang = vom höchsten Kontostand bis zum tiefsten danach.", "",
          "## Kosten (hin und zurück, in % vom Positionswert)", "", HEAD.format("Kosten")]
     for x in KOSTEN:
         L.append(row(f"{x:.2f} %", stats(tr, x)))
     lo0, hi0 = interval(tr)
     lo, hi = interval(tr, k)
-    L += ["", f"95-%-Bereich pro Trade: ohne Kosten {lo0:+.3f} bis {hi0:+.3f} R, mit {k:.2f} % Kosten {lo:+.3f} bis {hi:+.3f} R.", ""]
-    L += [f"## Einzeln (Kosten {k:.2f} %)", "", HEAD.format("Zeitebene")]
-    for h in C.SWING["hours"]:
-        L.append(row(f"{h}-Std.-Kerzen allein", stats(add_funding(simulate(markets, [h]), saetze), k)))
-    L.append(row("alle zusammen", stats(tr, k)))
+    L += ["", f"95-%-Bereich pro Trade: ohne Kosten {lo0:+.3f} bis {hi0:+.3f} R, mit {k:.2f} % Kosten {lo:+.3f} bis {hi:+.3f} R."]
+    stop_pct = sorted(100 * t["risk"] / t["entry"] for t in tr)
     for titel, f in (("Coin", lambda t: t["coin"]), ("Richtung", lambda t: t["side"]),
                      ("Jahr", lambda t: str(d(t["signal"]).year))):
         L += ["", f"## Je {titel} (Kosten 0 % und {k:.2f} %)", "", HEAD.format(titel)]
@@ -338,15 +350,15 @@ def report(markets, quelle, saetze):
             teil = [t for t in tr if f(t) == g]
             L += [row(f"{g}, ohne", stats(teil)), row(f"{g}, mit", stats(teil, k))]
     L += ["", "## Ist der Einstieg besser als Zufall? (ohne Kosten)", "",
-          "Zufällige Kerze im selben Jahr, gleicher Coin und gleiche Abstände, Richtung nach der EMA 200. Mittel aus je so vielen Trades.", "", HEAD.format("Einstieg")]
+          "Zufällige Kerze im selben Jahr, gleicher Coin und gleiche Abstände, Richtung nach dem Trend auf 1 und 4 Std. Je so viele Trades.", "", HEAD.format("Einstieg")]
     L.append(row("Bot", stats(tr)))
     for i in range(1, 6):
-        L.append(row(f"Zufall {i}", stats(add_funding(random_entries(tr, markets, i), saetze))))
+        L.append(row(f"Zufall {i}", stats(add_funding(random_entries(tr, markets, umfeld, i), saetze))))
     L += ["", "## Ausführung (ohne Kosten)", "", HEAD.format("Fall"),
           row("wie der Bot rechnet", stats(tr)),
           row("Einstieg von Hand 15 Min nach Meldung", stats(delayed(tr, markets)))]
     ziel, stop = (sum(t["reason"] == x for t in tr) for x in ("TP", "SL"))
-    dauer = sorted((t["ende"] - t["gemeldet"]) / 86400 for t in tr)
+    dauer = sorted((t["ende"] - t["gemeldet"]) / 3600 for t in tr)
     n, v, r = exposure(tr)
     s0, s1 = stats(tr), stats(tr, k)
     L += ["", "## Weitere Kennzahlen", "", f"| Kennzahl | ohne Kosten | mit {k:.2f} % |", "|---|---|---|"]
@@ -355,11 +367,16 @@ def report(markets, quelle, saetze):
                            ("Kosten USD", "kosten", "{:.0f}"), ("Kosten in % der Brutto-Gewinne", "kosten_anteil", "{:.0f} %"),
                            ("Trades pro Tag", "per_day", "{:.2f}")):
         L.append(f"| {name} | {fmt.format(s0[key])} | {fmt.format(s1[key])} |")
+    wt = defaultdict(int)
+    for t in tr:
+        wt[tag(t["signal"])] += 1
+    L += ["", f"Abstand zum Stop: in der Mitte {stop_pct[len(stop_pct) // 2]:.2f} %, zum Ziel {C.TAG['rr'] * stop_pct[len(stop_pct) // 2]:.2f} %. "
+          f"Tage mit mindestens einem Trade: {100 * len(wt) / ((tr[-1]['signal'] - tr[0]['signal']) / 86400 + 1):.0f} %, höchstens {max(wt.values())} an einem Tag."]
     gek = 100 * sum(position(t)["capped"] for t in tr) / len(tr)
     L += ["", f"Ziel erreicht: {ziel}, Stop erreicht: {stop}, Zeit abgelaufen: {len(tr) - ziel - stop}. "
-          f"Haltedauer: in der Hälfte der Fälle höchstens {dauer[len(dauer) // 2]:.0f} Tage, längste {dauer[-1]:.0f} Tage.  ",
+          f"Haltedauer: in der Hälfte der Fälle höchstens {dauer[len(dauer) // 2]:.1f} Std., längste {dauer[-1]:.0f} Std.  ",
           f"Gleichzeitig offen: höchstens {n} Trades, zusammen {v:.1f} × Kontogrösse und {r:.1f} % Risiko.  ",
-          f"Bei {gek:.0f} % der Trades ist die Position auf die Kontogrösse begrenzt, das Risiko also kleiner als 100 USD."]
+          f"Bei {gek:.0f} % der Trades ist die Position auf {C.MAX_LEVERAGE:g} × Kontogrösse begrenzt, das Risiko also kleiner als {C.ACCOUNT_USD * C.RISK_PCT / 100:.0f} USD."]
     return "\n".join(L) + "\n"
 
 

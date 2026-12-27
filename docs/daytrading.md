@@ -1,0 +1,49 @@
+# Daytrading-Regeln (27.12.2026)
+
+Fabians Vorgaben: Trades von etwa 1 bis 6 Stunden (höchstens ein Tag), Einstieg auf 5- oder 15-Minuten-Kerzen mit Trendprüfung auf 1 und 4 Stunden,
+nur klare Signale, realistische Ziele, Ziel immer weiter weg als der Stop (mindestens 1:1.5), höchstens 3 Trades gleichzeitig, vorerst rund um die Uhr,
+nur BTC, ETH und SOL, Gebühren nicht berücksichtigen. Diese Vorgaben ersetzen alle früheren.
+
+## Regeln
+
+Long (Short umgekehrt), geprüft bei jedem Schluss einer 15-Minuten-Kerze:
+
+1. Die Kerze schliesst über dem Hoch der letzten 20 Kerzen (5 Stunden), mit mindestens 3-mal so viel Volumen wie im Schnitt der letzten 24 Stunden.
+2. Der Kurs steht über der EMA 50 auf 1 Stunde **und** auf 4 Stunden.
+3. Der Coin ist in der letzten Stunde um mehr als 1.5 ATR (1 Stunde) gestiegen, **und Bitcoin ebenso** (an seiner eigenen ATR gemessen).
+4. Der Markt war vorher ruhig: ATR (1 Stunde) kleiner als ihr Median der letzten 30 Tage.
+5. Montag bis Freitag (UTC). Am Wochenende war der Vorteil im Test nahe null.
+6. Mindestens 3 von 6 Qualitätspunkten: sehr ruhiger Markt davor, viel Volumen in der ganzen Stunde, frischer Trend (tiefer ADX), Bitcoin besonders stark,
+   Ethereum besonders stark, Platz bis zur nächsten runden Zahl. Herleitung und alle geprüften Faktoren: [`faktoren.md`](faktoren.md).
+
+Stop 1.5 ATR (1 Stunde), Ziel 1.5-mal so weit, nach 12 Stunden Schluss. Coins BTC, ETH, SOL (Vorgabe). Pause nach 3 Verlusten an einem Tag.
+
+## Wie gesucht wurde
+
+35 Einstiegsideen (Ausbruch, Rücksetzer, RSI, Bollinger, VWAP, EMA, Umkehr nach Fehlausbruch, Eröffnungsspannen USA/Europa, Kerzenmuster) mal
+6 Trendfilter mal 12 Ausstiege, je auf 5- und 15-Minuten-Kerzen, 10 Coins, Binance. Ausgesucht wurde auf 2018 bis 2022, geprüft ab 2023.
+Dazu ein lernendes Modell (LightGBM) mit rund 30 Merkmalen: Es war nicht besser als die einfachen Regeln.
+
+- Klar am besten war der Schub mit viel Volumen in Trendrichtung. Rücksetzer im Trend, RSI, VWAP und Muster lagen fast bei null.
+- 5-Minuten-Kerzen waren schlechter als 15-Minuten-Kerzen.
+- Ohne gleichzeitigen Schub bei Bitcoin blieb fast kein Vorteil.
+
+| Ohne Kosten | 2018 bis 2022 | ab 2023 |
+|---|---|---|
+| BTC, ETH, SOL, Regeln 1 bis 5 | +0.37 R, 57 % Treffer | +0.17 R, 48 % Treffer |
+| BTC, ETH, SOL, mit Qualitätspunkten | +0.42 R, 58 % | +0.24 R, 51 % |
+| 16 andere Coins, nie zum Suchen benutzt, Regeln 1 bis 5 | +0.30 R, 53 % | +0.14 R, 47 % |
+
+Gewinnschwelle bei 1:1.5 ist 40 % Treffer.
+
+**Vorsicht:** Bitcoin- und Wochenend-Regel wurden zwar durch 2018 bis 2022 gestützt, die Zahlen ab 2023 waren dabei aber schon sichtbar.
+Der wahre Vorteil ist darum eher kleiner. 2026 war das schwächste Jahr (+0.15 R mit Qualitätspunkten, +0.07 R ohne).
+Wer 15 Minuten zu spät einsteigt, verliert etwa ein Viertel des Vorteils (+0.17 statt +0.24 R ab 2023).
+
+Gegenprobe Coinbase 2022 bis 2026 (Kurse wie live): 781 Trades, 52 % Treffer, +0.28 R, jedes Jahr im Plus, 2026 nur +0.07 R.
+Mehr in [`faktoren.md`](faktoren.md).
+
+## Weggelassen
+
+- Ziel 1:2: mehr Gewinn pro Trade, aber weiter weg und weniger Treffer, siehe [`faktoren.md`](faktoren.md).
+- Gebühren wurden bei der Auswahl nicht berücksichtigt (Vorgabe). Zur Einordnung vor echtem Geld: 0.1 % pro Trade halbieren den Gewinn ab 2023 (+0.12 statt +0.24 R), 0.2 % zehren ihn auf.
