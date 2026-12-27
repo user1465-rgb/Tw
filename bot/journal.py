@@ -22,11 +22,11 @@ def daily_report(now):
     if not tr:
         return "📅 Tageszusammenfassung: Heute wurde kein Trade abgeschlossen."
     tot = sum(t["r"] for t in tr)
-    vor, nach = usd(tr)
+    vor = usd(tr)[0]
     wins = sum(1 for t in tr if t["r"] > 0)
     lines = [f"📅 Tageszusammenfassung {_z(now):%d.%m.%Y}",
              f"Trades: {len(tr)}, aufgegangen: {wins}, nicht aufgegangen: {len(tr) - wins}",
-             f"Ergebnis: {tot:+.1f} R (≈ {vor:+.0f} USD, nach geschätzten Kosten ≈ {nach:+.0f} USD)", ""]
+             f"Ergebnis: {tot:+.1f} R (≈ {vor / C.ACCOUNT_USD * 100:+.1f} % vom Konto, wenn du pro Trade {C.RISK_PCT:g} % riskierst)", ""]
     for t in tr:
         icon = "✅" if t["r"] > 0 else ("❌" if t["r"] < 0 else "➖")
         lines.append(f"{icon} {t['signal_zeit'][11:]} {t['richtung']} {t['wert']}: {WAS.get(t['grund'], t['grund'])}, {t['r']:+.1f} R")
@@ -94,11 +94,11 @@ def weekly_report(now, days=7):
     for t in tr:
         per[t["wert"]].append(t["r"])
     tot = sum(t["r"] for t in tr)
-    vor, nach = usd(tr)
+    vor = usd(tr)[0]
     wins = sum(1 for t in tr if t["r"] > 0)
     lines = [f"📊 Wochenbericht (letzte {days} Tage)",
              f"Trades: {len(tr)}, Treffer: {wins} ({100 * wins / len(tr):.0f} %)",
-             f"Ergebnis: {tot:+.1f} R (≈ {vor:+.0f} USD, nach geschätzten Kosten ≈ {nach:+.0f} USD)", "",
+             f"Ergebnis: {tot:+.1f} R (≈ {vor / C.ACCOUNT_USD * 100:+.1f} % vom Konto, wenn du pro Trade {C.RISK_PCT:g} % riskierst)", "",
              "Je Wert:"]
     for k, v in sorted(per.items(), key=lambda x: -sum(x[1])):
         lines.append(f"• {k}: {len(v)} Trades, {sum(v):+.1f} R")
@@ -109,11 +109,8 @@ def weekly_report(now, days=7):
         ts, cl = res["timestamp"], res["indicators"]["quote"][0]["close"]
         start = max(i for i, t in enumerate(ts) if t <= now - days * 86400)
         spy = cl[-1] / cl[start] - 1
-        bot_usd = nach
         lines.append("")
-        lines.append(f"Zum Vergleich: {C.ACCOUNT_USD:,} USD einfach im S&P-500-ETF (SPY) gehalten: "
-                     f"{spy * C.ACCOUNT_USD:+.0f} USD ({spy * 100:+.1f} %). Bot: {bot_usd:+.0f} USD."
-                     .replace(",", "'"))
+        lines.append(f"Zum Vergleich: S&P-500-ETF (SPY) einfach gehalten: {spy * 100:+.1f} %. Bot: {vor / C.ACCOUNT_USD * 100:+.1f} % vom Konto.")
     except Exception as e:  # noqa: BLE001
         print("SPY-Vergleich nicht moeglich:", e)
     lines.append("")

@@ -1,5 +1,7 @@
 # Swing-Strategie mit Chance-Risiko 1:2
 
+> **Überholt seit 27.12.2026:** Der Bot macht wieder Daytrading, siehe [daytrading.md](daytrading.md). Diese Seite bleibt als Nachweis.
+
 Auftrag vom 27.12.2026: kein Daytrading mehr, Swingtrading mit Krypto und Hebel, Gewinn pro Treffer doppelt so gross wie der Verlust,
 Gebühren bei der Auswahl nicht beachten.
 

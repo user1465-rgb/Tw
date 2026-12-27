@@ -10,7 +10,8 @@ import time
 import data
 
 BASE = "https://futures.kraken.com/api/charts/v1/analytics"
-SYMBOL = {"BTC-USD": "PF_XBTUSD", "ETH-USD": "PF_ETHUSD", "SOL-USD": "PF_SOLUSD"}
+SYMBOL = {"BTC-USD": "PF_XBTUSD", "ETH-USD": "PF_ETHUSD", "SOL-USD": "PF_SOLUSD",
+          "LTC-USD": "PF_LTCUSD", "ADA-USD": "PF_ADAUSD"}
 
 
 def _series(sym, typ, now):

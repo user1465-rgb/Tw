@@ -1,29 +1,27 @@
 # Tw – Trading-Signal-Bot
 
-Der Bot sucht Long/Short-Signale für Swing-Trades (mehrere Tage) und schickt sie an Telegram (@Twoscibot).
+Der Bot sucht Long/Short-Signale für Daytrading (meist 1 bis 6 Stunden) und schickt sie an Telegram (@Twoscibot).
 **Er handelt nie selbst.** Du entscheidest und führst die Trades von Hand im TradingView Paper Trading aus.
 Keine Anlageberatung.
 
 ## Was der Bot macht
 
-- **Werte:** nur BTC, ETH, SOL – rund um die Uhr handelbar (US-Aktien seit 24.12.2026 ausgeschaltet,
+- **Werte:** nur BTC, ETH, SOL, LTC, ADA – rund um die Uhr handelbar (US-Aktien seit 24.12.2026 ausgeschaltet,
   wieder einschaltbar in `bot/config.py` unter `STOCKS`).
-- **Strategie: Ausbruch mit viel Volumen**, auf vier Plätzen je Coin: Tages-/12-/8-Std.-Kerzen, 4 Std., 2 Std. und 1 Std.
-  - Long, wenn eine Kerze über dem Hoch der letzten 20 Kerzen **und** über der EMA 200 schliesst **und** ihr Volumen
-    mindestens doppelt so hoch ist wie üblich. Short umgekehrt.
-  - Stop-Loss 2.5 × ATR, **Take-Profit doppelt so weit weg (Chance/Risiko 1:2)**. Höchstens 45 Tage halten.
-  - Je Coin und Platz höchstens 1 offener Trade, also höchstens 12 gleichzeitig. Seit 2023 im Schnitt 2.4 Signale pro Tag,
-    aber ungleich verteilt: an 3 von 10 Tagen keines, an unruhigen Tagen viele.
-  - Backtest ab 2023 ohne Gebühren: 39 % Treffer (Gewinnschwelle bei 1:2 ist 33 %), im Schnitt +0.16 R pro Trade, kein Jahr im Minus.
-    Mit 0.15 % Kosten bleibt gut die Hälfte. Warum genau diese Regeln: [`docs/swing.md`](docs/swing.md).
-- **Positionsgrösse:** 0.5 % Risiko von 10'000 USD = 50 USD pro Trade. Jede Meldung nennt den höchsten sinnvollen Hebel (isoliert, höchstens 5×):
-  Die Liquidation muss mindestens doppelt so weit weg sein wie der Stop.
+- **Strategie: starker Schub in Trendrichtung**, geprüft bei jeder fertigen 15-Minuten-Kerze:
+  - Ausbruch über das Hoch der letzten 5 Stunden mit mindestens 3-fachem Volumen, Trend auf 1 **und** 4 Stunden zeigt in dieselbe Richtung,
+    Bitcoin läuft gleichzeitig mit, und der Markt war vorher ruhig. Short umgekehrt. Am Wochenende keine Signale.
+  - Stop-Loss 1.5 × ATR (1 Stunde), **Take-Profit 1.5-mal so weit weg**. Spätestens nach 12 Stunden schliessen.
+  - Je Coin höchstens 1 offener Trade, zusammen höchstens 3.
+  - Zahlen und Begründung: [`docs/daytrading.md`](docs/daytrading.md).
+- **Positionsgrösse:** 1 % vom Konto riskieren. Jede Meldung nennt die passende Grösse in % vom Konto und den höchsten sinnvollen Hebel
+  (isoliert, höchstens 5×): Die Liquidation muss mindestens doppelt so weit weg sein wie der Stop.
 - Der Bot meldet Ziel, Stop und Zeitablauf.
 - **Trefferliste:** jeder abgeschlossene Trade steht in `state/trades.csv`. Jeden Sonntag um 18 Uhr kommt ein Wochenbericht.
-- **Tagesbremse:** nach 6 Verlusten an einem Tag bis zum nächsten Tag keine neuen Signale.
+- **Tagesbremse:** nach 3 Verlusten an einem Tag bis zum nächsten Tag keine neuen Signale.
 - **Kein Zwangsschluss mehr:** Trades laufen auch über Nacht weiter, bis Ziel, Stop-Loss oder die maximale Haltedauer erreicht ist.
 - **22:00 Uhr:** Tageszusammenfassung mit allen heute abgeschlossenen Trades und den noch offenen Trades.
-- **Ruhezeit:** 21:45–07:00 Uhr keine Meldungen. Was nachts passiert, kommt um 07:00. Auch Signale aus der Nacht kommen um 07:00, mit dem dann gültigen Kurs.
+- **Rund um die Uhr:** Meldungen kommen auch nachts. Für echtes Geld in `bot/config.py` `RUHEZEIT = True` setzen, dann gibt es von 21:45 bis 07:00 keine neuen Signale.
 - Einstellungen kannst du in `bot/config.py` ändern.
 
 ## Backtest
@@ -34,7 +32,7 @@ Ergebnis: [`backtest/ergebnis.md`](backtest/ergebnis.md) (Binance ab 2018) und
 Neu rechnen: *Actions → Backtest → Run workflow*. Tests: `python3 -m unittest discover tests`.
 
 Regeln, gefundene Fehler und Plan: [`docs/bestandsaufnahme.md`](docs/bestandsaufnahme.md).
-Suche nach der Swing-Strategie: [`docs/swing.md`](docs/swing.md). Frühere Versuche: [`docs/phase3-8.md`](docs/phase3-8.md).
+Suche nach den Daytrading-Regeln: [`docs/daytrading.md`](docs/daytrading.md). Frühere Versuche: [`docs/swing.md`](docs/swing.md), [`docs/phase3-8.md`](docs/phase3-8.md).
 
 ## Einrichten (Schritt für Schritt, geht auf iPad/iPhone im Browser)
 

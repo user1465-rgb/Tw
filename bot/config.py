@@ -5,11 +5,13 @@ CRYPTO = {
     "BTC/USD": "BTC-USD",
     "ETH/USD": "ETH-USD",
     "SOL/USD": "SOL-USD",
+    "LTC/USD": "LTC-USD",
+    "ADA/USD": "ADA-USD",
 }
 # US-Aktien sind seit 2026-12-24 ausgeschaltet (Wunsch: nur 24/7 handelbare Maerkte).
 # Zum Wiedereinschalten Werte eintragen, z. B. "QQQ (Nasdaq 100)": "QQQ", "SPY (S&P 500)": "SPY".
 STOCKS = {}
-MAX_LOSSES_PER_DAY = 6       # Tagesbremse: nach so vielen Verlusten heute keine neuen Signale
+MAX_LOSSES_PER_DAY = 3       # Tagesbremse: nach so vielen Verlusten heute keine neuen Signale
 
 # Telegram-Chat, an den die Signale gehen (wird genommen, wenn das Secret TELEGRAM_CHAT_ID leer ist)
 TELEGRAM_CHAT_ID = "7875895917"
@@ -18,8 +20,8 @@ TIMEFRAME_MIN = 15           # Kerzen in Minuten
 
 # Konto fuer Paper Trading
 ACCOUNT_USD = 10_000
-RISK_PCT = 0.5               # Risiko pro Trade in Prozent des Kontos (bis zu 12 Trades gleichzeitig)
-MAX_LEVERAGE = 1.0           # Position hoechstens so gross wie Konto x Hebel
+RISK_PCT = 1.0               # Risiko pro Trade in Prozent des Kontos
+MAX_LEVERAGE = 5.0           # Position hoechstens so gross wie Konto x Hebel
 
 # Stop-Loss / Take-Profit
 ATR_LEN = 14
@@ -39,18 +41,20 @@ ADX_LEN = 14
 ADX_MIN = 20.0
 USE_VWAP = False             # True = Long nur ueber VWAP, Short nur darunter
 
-# Krypto seit dem Umbau auf Swingtrading: Ausbruch mit viel Volumen. Begruendung und Zahlen: docs/swing.md.
-# Jeder Platz haelt je Coin einen Trade. Stehen mehrere Kerzen in einem Platz, gilt bei gleichzeitigen Signalen die laengste.
-CRYPTO_STRATS = ["swing", "s4", "s2", "s1"]
-PLAETZE = {"swing": (24, 12, 8), "s4": (4,), "s2": (2,), "s1": (1,)}      # Kerzen in Stunden
-SWING = dict(
-    n=20,                         # Schluss ueber dem Hoch (unter dem Tief) der letzten 20 Kerzen
-    volumen=2.0,                  # und Volumen mindestens 2 x Durchschnitt der 20 Kerzen davor
-    ema=200,                      # und auf der richtigen Seite der EMA 200
-    sl_atr=2.5,                   # Stop-Loss 2.5 x ATR
-    rr=2.0,                       # Ziel doppelt so weit weg wie der Stop
-    max_h=45 * 24,                # spaetestens nach 45 Tagen schliessen
-    spaet_h=4,                    # faellt der Kursabruf aus, wird das Signal noch so lange nachgeholt
+# Krypto-Daytrading: starker Schub in Trendrichtung. Begruendung und Zahlen: docs/daytrading.md.
+CRYPTO_STRATS = ["tag"]
+MAX_OFFEN = 3                     # hoechstens so viele Trades gleichzeitig, ueber alle Coins
+TAG = dict(
+    n=20,                         # 15-Min-Kerze schliesst ueber dem Hoch (unter dem Tief) der letzten 20 Kerzen
+    volumen=3.0,                  # mit mindestens 3 x so viel Volumen wie im Schnitt der letzten 24 Std.
+    schub=1.5,                    # Kurs in der letzten Stunde um mindestens 1.5 x ATR (1 Std.) gelaufen
+    btc_schub=1.5,                # und Bitcoin gleichzeitig in dieselbe Richtung
+    ema=50,                       # auf der richtigen Seite der EMA 50, auf 1 Std. UND auf 4 Std.
+    ruhe_tage=30,                 # ATR (1 Std.) kleiner als im Mittel (Median) der letzten 30 Tage
+    wochenende=False,             # Samstag und Sonntag (UTC) keine Signale
+    sl_atr=1.5,                   # Stop-Loss 1.5 x ATR (1 Std.)
+    rr=1.5,                       # Ziel 1.5-mal so weit weg wie der Stop
+    max_h=12,                     # spaetestens nach 12 Stunden schliessen
 )
 TP1_SHARE = 0.5                   # nur fuer sehr alte Trades mit Teilgewinn
 
@@ -58,6 +62,7 @@ SIGNAL_MAX_ALTER_MIN = 10         # aeltere Meldungen gelten als verspaetet
 AUSFALL_NACH = 4                  # so viele Durchlaeufe (je 15 Min) ohne frische Kurse, dann Warnung per Telegram
 
 # Ruhezeit (Zeit Zuerich): keine Signale/Nachrichten (ausser Erinnerung und Tageszusammenfassung)
+RUHEZEIT = False              # False = rund um die Uhr (Paper Trading). Bei echtem Geld auf True stellen.
 QUIET_START_HOUR = 21         # ab 21:45 bis 07:00 keine neuen Signale (offene Trades laufen weiter)
 QUIET_START_MIN = 45
 QUIET_END_HOUR = 7
