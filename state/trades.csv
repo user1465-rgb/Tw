@@ -19,3 +19,4 @@ signal_zeit,ende_zeit,wert,art,richtung,einstieg,ausstieg,grund,r,orderflow
 2026-12-25 13:00,2026-12-25 17:00,SOL/USD (Ausbruch 2h),crypto,LONG,62.36,60.6432,SL,-1.00,gemischt; Druck1h +15%; Druck4h -8%; OI4h -7.6%; LS 0.75
 2026-12-25 11:00,2026-12-26 05:00,BTC/USD (Ausbruch 2h),crypto,LONG,50342.8,48925.1,SL,-1.00,dagegen; Druck1h -8%; Druck4h -9%; OI4h +6.5%; LS 0.73
 2026-12-25 13:00,2026-12-26 05:00,ETH/USD (Ausbruch 2h),crypto,LONG,1609.25,1561.8,SL,-1.00,passt; Druck1h +63%; Druck4h +46%; OI4h +20.6%; LS 0.74
+2026-12-27 09:00,2026-12-27 09:30,ETH/USD (Ausbruch 1h),crypto,LONG,1589.68,1599.04,TP,0.50,dagegen; Druck1h -60%; Druck4h -18%; OI4h -2.2%; LS 0.74
