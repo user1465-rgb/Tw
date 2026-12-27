@@ -132,12 +132,13 @@ def umfelder(markets):
 
 def signals(markets, umfeld=None, p=None):
     """Alle Signale als [(Meldung, Platz in der Coinliste, Coin, Signal)] in der Reihenfolge, in der run.main() sie prueft."""
-    umfeld, btc = umfeld or umfelder(markets), "BTC/USD"
-    pos = {b["t"]: i for i, b in enumerate(markets[btc])}
+    umfeld = umfeld or umfelder(markets)
+    pos = {m: {b["t"]: i for i, b in enumerate(markets[m])} for m in ("BTC/USD", "ETH/USD") if m in markets}
     out = []
     for km, (m, bs) in enumerate(markets.items()):
         for i in range(len(bs)):
-            s = strategy.tag(bs, i, umfeld[m], markets[btc], pos.get(bs[i]["t"]), umfeld[btc], p)
+            leit = [(markets[x], k.get(bs[i]["t"]), umfeld[x]) for x, k in pos.items()]
+            s = strategy.tag(bs, i, umfeld[m], *leit, p=p)
             if s and not is_quiet(s["t"] + Q):
                 out.append((s["t"] + Q, km, m, s))
     return sorted(out, key=lambda x: x[:2])

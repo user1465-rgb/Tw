@@ -50,6 +50,15 @@ TAG = dict(
     ema=50,                       # auf der richtigen Seite der EMA 50, auf 1 Std. UND auf 4 Std.
     ruhe_tage=30,                 # ATR (1 Std.) kleiner als im Mittel (Median) der letzten 30 Tage
     wochenende=False,             # Samstag und Sonntag (UTC) keine Signale
+    punkte_min=3,                 # mindestens 3 der 6 Qualitaetspunkte (docs/faktoren.md); Grenzen = Mittelwerte 2018 bis 2022:
+    punkte=dict(
+        ruhe=0.81,                # ATR (1 Std.) unter dem 0.81-Fachen ihres 30-Tage-Medians
+        volumen_stunde=2.70,      # Volumen der letzten Stunde ueber dem 2.70-Fachen des 24-Std.-Schnitts
+        adx=23.5,                 # ADX (1 Std.) darunter: der Trend ist noch frisch
+        btc_schub=2.29,           # Bitcoin laeuft besonders kraeftig mit (in ATR)
+        eth_schub=2.09,           # Ethereum ebenso
+        runde_zahl=3.59,          # Abstand zur naechsten runden Zahl in Zielrichtung (in ATR)
+    ),
     sl_atr=1.5,                   # Stop-Loss 1.5 x ATR (1 Std.)
     rr=1.5,                       # Ziel 1.5-mal so weit weg wie der Stop
     max_h=12,                     # spaetestens nach 12 Stunden schliessen

@@ -11,16 +11,17 @@ Keine Anlageberatung.
 - **Strategie: starker Schub in Trendrichtung**, geprüft bei jeder fertigen 15-Minuten-Kerze:
   - Ausbruch über das Hoch der letzten 5 Stunden mit mindestens 3-fachem Volumen, Trend auf 1 **und** 4 Stunden zeigt in dieselbe Richtung,
     Bitcoin läuft gleichzeitig mit, und der Markt war vorher ruhig. Short umgekehrt. Am Wochenende keine Signale.
+  - Dazu mindestens 3 von 6 Qualitätspunkten ([`docs/faktoren.md`](docs/faktoren.md)). Die Meldung nennt sie.
   - Stop-Loss 1.5 × ATR (1 Stunde), **Take-Profit 1.5-mal so weit weg**. Spätestens nach 12 Stunden schliessen.
   - Je Coin höchstens 1 offener Trade, zusammen höchstens 3.
   - Zahlen und Begründung: [`docs/daytrading.md`](docs/daytrading.md).
 - **Positionsgrösse:** 1 % vom Konto riskieren. Jede Meldung nennt die passende Grösse in % vom Konto und den höchsten sinnvollen Hebel
   (isoliert, höchstens 5×): Die Liquidation muss mindestens doppelt so weit weg sein wie der Stop.
 - Der Bot meldet Ziel, Stop und Zeitablauf.
-- **Trefferliste:** jeder abgeschlossene Trade steht in `state/trades.csv`. Jeden Sonntag um 18 Uhr kommt ein Wochenbericht.
+- **Trefferliste:** jeder abgeschlossene Trade steht in `state/trades.csv`. Jeden Sonntag um 22 Uhr kommt ein Wochenbericht.
 - **Tagesbremse:** nach 3 Verlusten an einem Tag bis zum nächsten Tag keine neuen Signale.
 - **Kein Zwangsschluss mehr:** Trades laufen auch über Nacht weiter, bis Ziel, Stop-Loss oder die maximale Haltedauer erreicht ist.
-- **22:00 Uhr:** Tageszusammenfassung mit allen heute abgeschlossenen Trades und den noch offenen Trades.
+- **22:00 Uhr:** Tradekalender als Bild, darunter die Tageszusammenfassung mit allen heute abgeschlossenen Trades und den noch offenen Trades.
 - **Rund um die Uhr:** Meldungen kommen auch nachts. Für echtes Geld in `bot/config.py` `RUHEZEIT = True` setzen, dann gibt es von 21:45 bis 07:00 keine neuen Signale.
 - Einstellungen kannst du in `bot/config.py` ändern.
 

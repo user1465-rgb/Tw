@@ -229,13 +229,18 @@ class Umfelder:
         return self.da[sym]
 
 
-def tag_signal(sym, bars, btc_bars, umfeld, now):
-    """Signal auf der letzten fertigen 15-Min-Kerze oder None. bars und btc_bars: 15-Min-Kerzen."""
+def tag_signal(sym, bars, kurse, umfeld, now):
+    """Signal auf der letzten fertigen 15-Min-Kerze oder None. kurse: 15-Min-Kerzen aller Coins."""
     if now - bars[-1]["t"] - 900 > MAX_AGE or not strategy.schub(bars, len(bars) - 1):
         return None
-    if not btc_bars or btc_bars[-1]["t"] != bars[-1]["t"]:
+    leit = {}
+    for m in ("BTC/USD", "ETH/USD"):
+        b = kurse.get(m)
+        if b and b[-1]["t"] == bars[-1]["t"]:
+            leit[m] = (b, len(b) - 1, umfeld(C.CRYPTO[m]))
+    if "BTC/USD" not in leit:
         raise RuntimeError("Bitcoin-Kurse fehlen für diese Kerze")
-    return strategy.tag(bars, len(bars) - 1, umfeld(sym), btc_bars, len(btc_bars) - 1, umfeld(C.CRYPTO["BTC/USD"]))
+    return strategy.tag(bars, len(bars) - 1, umfeld(sym), leit["BTC/USD"], leit.get("ETH/USD"))
 
 
 def main():
@@ -273,11 +278,11 @@ def outage(st, name, ok, quiet):
         notify(st, text)
 
 
-def neues_signal(st, name, bars, btc_bars, umfeld, brake, now):
+def neues_signal(st, name, bars, kurse, umfeld, brake, now):
     """Daytrading-Signal suchen und melden, falls ein Platz frei ist."""
     key, sym = name + KEYS["tag"], C.CRYPTO[name]
     try:
-        sg = tag_signal(sym, bars, btc_bars, umfeld, now)
+        sg = tag_signal(sym, bars, kurse, umfeld, now)
     except Exception as e:  # noqa: BLE001
         print(f"{key}: {e}")
         return
@@ -413,7 +418,7 @@ def check(st, now):
     if "tag" in C.CRYPTO_STRATS and not quiet:
         umfeld = Umfelder()
         for name, bars in kurse.items():
-            neues_signal(st, name, bars, kurse.get("BTC/USD"), umfeld, brake, now)
+            neues_signal(st, name, bars, kurse, umfeld, brake, now)
 
     # 21:45: Erinnerung, alles zu schliessen (der Bot schliesst seine Trades ebenfalls)
     if closing:

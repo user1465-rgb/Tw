@@ -2,7 +2,7 @@
 
 Fabians Vorgaben: Trades von etwa 1 bis 6 Stunden (höchstens ein Tag), Einstieg auf 5- oder 15-Minuten-Kerzen mit Trendprüfung auf 1 und 4 Stunden,
 nur klare Signale, realistische Ziele, Ziel immer weiter weg als der Stop (mindestens 1:1.5), höchstens 3 Trades gleichzeitig, vorerst rund um die Uhr,
-Coins frei wählbar, Gebühren nicht berücksichtigen. Diese Vorgaben ersetzen alle früheren.
+nur BTC, ETH und SOL, Gebühren nicht berücksichtigen. Diese Vorgaben ersetzen alle früheren.
 
 ## Regeln
 
@@ -13,6 +13,8 @@ Long (Short umgekehrt), geprüft bei jedem Schluss einer 15-Minuten-Kerze:
 3. Der Coin ist in der letzten Stunde um mehr als 1.5 ATR (1 Stunde) gestiegen, **und Bitcoin ebenso** (an seiner eigenen ATR gemessen).
 4. Der Markt war vorher ruhig: ATR (1 Stunde) kleiner als ihr Median der letzten 30 Tage.
 5. Montag bis Freitag (UTC). Am Wochenende war der Vorteil im Test nahe null.
+6. Mindestens 3 von 6 Qualitätspunkten: sehr ruhiger Markt davor, viel Volumen in der ganzen Stunde, frischer Trend (tiefer ADX), Bitcoin besonders stark,
+   Ethereum besonders stark, Platz bis zur nächsten runden Zahl. Herleitung und alle geprüften Faktoren: [`faktoren.md`](faktoren.md).
 
 Stop 1.5 ATR (1 Stunde), Ziel 1.5-mal so weit, nach 12 Stunden Schluss. Coins BTC, ETH, SOL (Vorgabe). Pause nach 3 Verlusten an einem Tag.
 
@@ -28,16 +30,17 @@ Dazu ein lernendes Modell (LightGBM) mit rund 30 Merkmalen: Es war nicht besser 
 
 | Ohne Kosten | 2018 bis 2022 | ab 2023 |
 |---|---|---|
-| gewählte 5 Coins | +0.37 R, 57 % Treffer | +0.15 R, 47 % Treffer |
-| 16 andere Coins, nie zum Suchen benutzt | +0.30 R, 53 % | +0.14 R, 47 % |
+| BTC, ETH, SOL, Regeln 1 bis 5 | +0.37 R, 57 % Treffer | +0.17 R, 48 % Treffer |
+| BTC, ETH, SOL, mit Qualitätspunkten | +0.42 R, 58 % | +0.24 R, 51 % |
+| 16 andere Coins, nie zum Suchen benutzt, Regeln 1 bis 5 | +0.30 R, 53 % | +0.14 R, 47 % |
 
 Gewinnschwelle bei 1:1.5 ist 40 % Treffer.
 
 **Vorsicht:** Bitcoin- und Wochenend-Regel wurden zwar durch 2018 bis 2022 gestützt, die Zahlen ab 2023 waren dabei aber schon sichtbar.
-Der wahre Vorteil ist darum eher kleiner. 2026 war fast null (+0.04 R).
+Der wahre Vorteil ist darum eher kleiner. 2026 war das schwächste Jahr (+0.15 R mit Qualitätspunkten, +0.07 R ohne).
+Wer 15 Minuten zu spät einsteigt, verliert etwa ein Viertel des Vorteils (+0.17 statt +0.24 R ab 2023).
 
 ## Weggelassen
 
-- DOGE und BCH: wilde Ausschläge, im Suchzeitraum kaum oder kein Gewinn. XRP, LINK, AVAX: schwächer als die gewählten.
-- Ziel 1:2: etwas mehr Gewinn pro Trade (+0.21 statt +0.15 R ab 2023), aber weiter weg und weniger Treffer (44 statt 47 %).
-- Gebühren wurden bei der Auswahl nicht berücksichtigt (Vorgabe). Zur Einordnung vor echtem Geld: Schon 0.1 bis 0.15 % pro Trade zehren den Gewinn ab 2023 fast ganz auf.
+- Ziel 1:2: mehr Gewinn pro Trade, aber weiter weg und weniger Treffer, siehe [`faktoren.md`](faktoren.md).
+- Gebühren wurden bei der Auswahl nicht berücksichtigt (Vorgabe). Zur Einordnung vor echtem Geld: 0.1 % pro Trade halbieren den Gewinn ab 2023 (+0.12 statt +0.24 R), 0.2 % zehren ihn auf.

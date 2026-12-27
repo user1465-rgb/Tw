@@ -1,5 +1,6 @@
 """Signal-Logik: Krypto-Daytrading (tag) und, fuer Aktien, Two Pole Oscillator + Trendfilter (EMA 200) + ADX + optional VWAP."""
 import bisect
+import math
 from datetime import datetime, timezone
 from zoneinfo import ZoneInfo
 
@@ -128,6 +129,7 @@ class Umfeld:
         self.ende1, self.ende4 = [b["t"] + 3600 for b in h1], [b["t"] + 4 * 3600 for b in h4]
         c = [b["c"] for b in h1]
         self.atr = ind.atr([b["h"] for b in h1], [b["l"] for b in h1], c, C.ATR_LEN)
+        self.adx = ind.adx([b["h"] for b in h1], [b["l"] for b in h1], c, C.ADX_LEN)
         self.e1, self.e4 = ind.ema(c, p["ema"]), ind.ema([b["c"] for b in h4], p["ema"])
         self.warm4 = 2 * p["ema"]
         self.rel, n, fenster = [], p["ruhe_tage"] * 24, []          # ATR in % und ihr Median ueber n Stunden
@@ -144,33 +146,59 @@ class Umfeld:
         i, k = bisect.bisect_right(self.ende1, t) - 1, bisect.bisect_right(self.ende4, t) - 1
         if i < 0 or k < self.warm4 or self.rel[i] is None or t - self.ende1[i] >= 3600 or t - self.ende4[k] >= 4 * 3600:
             return None
-        return dict(atr=self.atr[i], rel=self.rel[i], e1=self.e1[i], e4=self.e4[k])
+        return dict(atr=self.atr[i], rel=self.rel[i], adx=self.adx[i], e1=self.e1[i], e4=self.e4[k])
 
 
-def tag(bars, i, umfeld, btc_bars, k, btc_umfeld, p=None):
-    """Daytrading-Signal auf der fertigen 15-Min-Kerze i (bei Bitcoin dieselbe Kerze: k) oder None."""
+def lauf(bars, i, g, umfeld, t):
+    """Bewegung der letzten Stunde in Richtung g, gemessen an der ATR (1 Std.) des Coins. None, wenn Kurse fehlen."""
+    u = umfeld.stand(t) if i is not None and i >= 4 else None
+    return (bars[i]["c"] - bars[i - 4]["c"]) * g / u["atr"] if u and u["atr"] else None
+
+
+def runde_zahl(kurs, g):
+    """Weg bis zur naechsten runden Zahl in Richtung g, z. B. Schritte von 2'500 bei Bitcoin um 60'000."""
+    schritt = 2.5 * 10 ** (math.floor(math.log10(kurs)) - 1)
+    return math.ceil(kurs / schritt) * schritt - kurs if g > 0 else kurs - math.floor(kurs / schritt) * schritt
+
+
+def tag(bars, i, umfeld, btc, eth=None, p=None):
+    """Daytrading-Signal auf der fertigen 15-Min-Kerze i oder None.
+
+    btc, eth: (15-Min-Kerzen, Platz derselben Kerze darin oder None, Umfeld). Ohne eth gibt es dessen Punkt nicht.
+    """
     p = C.TAG | (p or {})
     side = schub(bars, i, p)
     t = bars[i]["t"] + 900
-    if side is None or k is None or k < 4 or (not p["wochenende"] and datetime.fromtimestamp(t, tz=timezone.utc).weekday() >= 5):
+    if side is None or (not p["wochenende"] and datetime.fromtimestamp(t, tz=timezone.utc).weekday() >= 5):
         return None
-    u, b = umfeld.stand(t), btc_umfeld.stand(t)
-    if not u or not b or not u["atr"] or not b["atr"]:
+    g, c, u = 1 if side == "LONG" else -1, bars[i]["c"], umfeld.stand(t)
+    selbst, mit_btc = lauf(bars, i, g, umfeld, t), lauf(btc[0], btc[1], g, btc[2], t)
+    if selbst is None or mit_btc is None:
         return None
-    g, c = 1 if side == "LONG" else -1, bars[i]["c"]
-    lauf, btc = (c - bars[i - 4]["c"]) * g / u["atr"], (btc_bars[k]["c"] - btc_bars[k - 4]["c"]) * g / b["atr"]
-    if (c - u["e1"]) * g <= 0 or (c - u["e4"]) * g <= 0 or u["rel"] >= 1 or lauf <= p["schub"] or btc <= p["btc_schub"]:
+    if (c - u["e1"]) * g <= 0 or (c - u["e4"]) * g <= 0 or u["rel"] >= 1 or selbst <= p["schub"] or mit_btc <= p["btc_schub"]:
+        return None
+    mit_eth = lauf(eth[0], eth[1], g, eth[2], t) if eth else None
+    schnitt, q = sum(x["v"] for x in bars[i - 95:i + 1]) / 96, p["punkte"]
+    vol, vol_std = bars[i]["v"] / schnitt, sum(x["v"] for x in bars[i - 3:i + 1]) / 4 / schnitt
+    punkte = [name for name, ok in (
+        ("sehr ruhiger Markt davor", u["rel"] <= q["ruhe"]),
+        ("viel Volumen in der ganzen Stunde", vol_std > q["volumen_stunde"]),
+        ("Trend noch frisch", u["adx"] is not None and u["adx"] <= q["adx"]),
+        ("Bitcoin besonders stark", mit_btc > q["btc_schub"]),
+        ("Ethereum besonders stark", mit_eth is not None and mit_eth > q["eth_schub"]),
+        ("Platz bis zur nächsten runden Zahl", runde_zahl(c, g) / u["atr"] > q["runde_zahl"])) if ok]
+    if len(punkte) < p["punkte_min"]:
         return None
     risk = p["sl_atr"] * u["atr"]
-    vol = bars[i]["v"] / (sum(x["v"] for x in bars[i - 95:i + 1]) / 96)
     hoch = side == "LONG"
     return dict(side=side, entry=c, risk=risk, sl=c - g * risk, tp=c + g * p["rr"] * risk, rr=p["rr"], t=bars[i]["t"], ft=bars[i]["t"],
-                tf=15, max_h=p["max_h"], volumen=vol, strat="Daytrading-Schub", reasons=[
+                tf=15, max_h=p["max_h"], volumen=vol, punkte=len(punkte), strat="Daytrading-Schub", reasons=[
                     f"15-Min-Kerze schliesst {'über dem Hoch' if hoch else 'unter dem Tief'} der letzten {p['n'] // 4} Stunden",
                     f"Volumen {vol:.1f}-mal so hoch wie üblich = viele machen mit",
                     f"Trend auf 1 Std. und 4 Std. zeigt nach {'oben' if hoch else 'unten'} (Kurs {'über' if hoch else 'unter'} EMA {p['ema']})",
                     "Bitcoin läuft gleichzeitig kräftig in dieselbe Richtung",
-                    "Der Markt war vorher ruhig, die Bewegung ist also frisch"])
+                    "Der Markt war vorher ruhig, die Bewegung ist also frisch",
+                    f"Qualität {len(punkte)} von 6 Punkten: {', '.join(punkte)}"])
 
 
 def fmt_price(x):

@@ -96,9 +96,11 @@ class Regeln(unittest.TestCase):
 
     def test_signale_kennen_die_zukunft_nicht(self):
         n = 96 * 50
-        teil = backtest.signals({"BTC/USD": self.btc[:n], "ETH/USD": self.eth[:n]})
+        alle = dict(punkte_min=0)           # mehr Faelle; die Punktzahl steht im Signal und wird mit verglichen
+        teil = backtest.signals({"BTC/USD": self.btc[:n], "ETH/USD": self.eth[:n]}, p=alle)
+        ganz = backtest.signals({"BTC/USD": self.btc, "ETH/USD": self.eth}, p=alle)
         self.assertGreater(len(teil), 3)
-        self.assertEqual(teil, [x for x in self.sig if x[0] <= self.btc[n - 1]["t"] + 900])
+        self.assertEqual(teil, [x for x in ganz if x[0] <= self.btc[n - 1]["t"] + 900])
 
     def test_ziel_ist_immer_weiter_weg_als_der_stop(self):
         for _, _, _, s in self.sig:
@@ -111,12 +113,24 @@ class Regeln(unittest.TestCase):
         s = next(x[3] for x in self.sig if x[2] == "ETH/USD")
         i = next(i for i, b in enumerate(self.eth) if b["t"] == s["t"])
         ue, ub = strategy.Umfeld(data.resample(self.eth, "crypto", 60)), strategy.Umfeld(data.resample(self.btc, "crypto", 60))
-        ruf = lambda eth, btc: strategy.tag(eth, i, ue, btc, i, ub)  # noqa: E731
+        ruf = lambda eth, btc: strategy.tag(eth, i, ue, (btc, i, ub), (eth, i, ue))  # noqa: E731
         self.assertEqual(ruf(self.eth, self.btc), s)
         still = self.btc[:i - 4] + [dict(b, c=self.btc[i - 4]["c"]) for b in self.btc[i - 4:i + 1]]
         self.assertIsNone(ruf(self.eth, still))
         leise = self.eth[:i] + [dict(self.eth[i], v=1.0)]
         self.assertIsNone(ruf(leise, self.btc))
+
+    def test_punkte_entscheiden_mit(self):
+        m = {"BTC/USD": self.btc, "ETH/USD": self.eth}
+        alle = backtest.signals(m, p=dict(punkte_min=0))
+        self.assertTrue(all(x[3]["punkte"] >= 3 for x in self.sig))
+        self.assertLess(len(self.sig), len(alle))
+        self.assertEqual(self.sig, [x for x in alle if x[3]["punkte"] >= 3])
+
+    def test_runde_zahl(self):
+        self.assertAlmostEqual(strategy.runde_zahl(61000, 1), 1500)
+        self.assertAlmostEqual(strategy.runde_zahl(61000, -1), 1000)
+        self.assertAlmostEqual(strategy.runde_zahl(3100, 1), 150)
 
     def test_hoechstens_drei_trades_gleichzeitig(self):
         markets = {m: candles(96 * 60, i + 3, 100) for i, m in enumerate(C.CRYPTO)}
