@@ -286,6 +286,19 @@ class SignalLive(unittest.TestCase):
     def test_alte_kerze_gibt_kein_signal(self):
         self.assertIsNone(run.tag_signal("ETH-USD", [dict(t=self.T, c=1)], [], None, self.T + 900 + 3600))
 
+    def test_verspaetet_gelieferte_kerze_wird_nachgeholt(self):
+        m = {"BTC/USD": candles(TAG * 60, 3, 50000), "ETH/USD": candles(TAG * 60, 4, 1600)}
+        t, _, _, s = next(x for x in backtest.signals(m) if x[2] == "ETH/USD")
+        umfeld = lambda sym: strategy.Umfeld(data.resample(m[sym[:3] + "/USD"], "crypto", 60, C.KRYPTO_MIN))  # noqa: E731
+        bis = lambda ende: {k: [b for b in v if b["t"] + G <= ende] for k, v in m.items()}  # noqa: E731
+        with contextlib.redirect_stdout(io.StringIO()):
+            kurse = bis(t)
+            self.assertEqual(run.tag_signal("ETH-USD", kurse["ETH/USD"], kurse, umfeld, t + 45), s)
+            ohne_btc = dict(kurse, **{"BTC/USD": kurse["BTC/USD"][:-1]})
+            self.assertIsNone(run.tag_signal("ETH-USD", kurse["ETH/USD"], ohne_btc, umfeld, t + 45))
+            spaeter = bis(t + G)
+            self.assertIn(run.tag_signal("ETH-USD", spaeter["ETH/USD"], spaeter, umfeld, t + G + 45)["t"], (s["t"], s["t"] + G))
+
     def test_meldung_in_prozent_statt_usd(self):
         s = dict(side="LONG", entry=100.0, sl=99.0, tp=101.5, risk=1.0, rr=1.5, t=self.T, tf=15, max_h=12, strat="x", reasons=["y"])
         text = run.signal_text("BTC/USD", "crypto", s)
