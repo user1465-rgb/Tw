@@ -26,6 +26,10 @@ jobs:
     timeout-minutes: 355
     steps:
       - uses: actions/checkout@v4
+      - name: Pillow fuer das Kalenderbild (ohne kommt nur der Text)
+        continue-on-error: true
+        timeout-minutes: 3
+        run: python3 -c "import PIL" 2>/dev/null || python3 -m pip install -q --break-system-packages pillow
       - name: Dauerlauf (alle 15 Min pruefen)
         env:
           TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}

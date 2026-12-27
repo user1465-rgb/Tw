@@ -8,14 +8,17 @@ import json
 import os
 import sys
 import time
+import urllib.error
 import urllib.parse
 import urllib.request
-from datetime import datetime, timezone
+import uuid
+from datetime import datetime, timedelta, timezone
 
 sys.path.insert(0, os.path.dirname(__file__))
 import config as C  # noqa: E402
 import data  # noqa: E402
 import journal  # noqa: E402
+import kalender  # noqa: E402
 import news  # noqa: E402
 import orderflow  # noqa: E402
 import risiko  # noqa: E402
@@ -34,16 +37,28 @@ class Abgelehnt(RuntimeError):
 
 
 def send(text):
+    telegram(text)
+
+
+def send_foto(text, png):
+    telegram(text, png)
+
+
+def telegram(text, png=None):
+    """Text an Telegram schicken, mit png als Bild mit Bildunterschrift."""
     token = os.environ.get("TELEGRAM_TOKEN", "").strip().strip("\"'<> ")
     if token.lower().startswith("bot") and ":" in token:
         token = token[3:]
     token = "".join(token.split())
     chat = os.environ.get("TELEGRAM_CHAT_ID", "").strip() or C.TELEGRAM_CHAT_ID
     if not token or not chat:
-        print("--- (kein TELEGRAM_TOKEN/TELEGRAM_CHAT_ID, nur Ausgabe) ---\n" + text)
+        print("--- (kein TELEGRAM_TOKEN/TELEGRAM_CHAT_ID, nur Ausgabe) ---\n" + ("[Bild]\n" if png else "") + text)
         return
-    body = urllib.parse.urlencode({"chat_id": chat, "text": text, "disable_web_page_preview": "true"}).encode()
-    req = urllib.request.Request(f"https://api.telegram.org/bot{token}/sendMessage", data=body)
+    if png:
+        req = foto(f"https://api.telegram.org/bot{token}/sendPhoto", {"chat_id": chat, "caption": text}, png)
+    else:
+        body = urllib.parse.urlencode({"chat_id": chat, "text": text, "disable_web_page_preview": "true"}).encode()
+        req = urllib.request.Request(f"https://api.telegram.org/bot{token}/sendMessage", data=body)
     try:
         with urllib.request.urlopen(req, timeout=30) as r:
             r.read()
@@ -52,10 +67,41 @@ def send(text):
         raise art(f"Telegram lehnt ab ({e.code}): {e.read().decode()[:200]}") from None
 
 
-def notify(st, text):
-    """Nachricht in den Ausgang legen und senden. Faellt Telegram aus, bleibt sie dort bis zum naechsten Durchlauf."""
-    st.setdefault("ausgang", []).append(dict(t=int(time.time()), text=text))
+def foto(url, felder, png):
+    """Anfrage mit Bild (multipart/form-data)."""
+    grenze = uuid.uuid4().hex
+    teile = [f'--{grenze}\r\nContent-Disposition: form-data; name="{k}"\r\n\r\n{v}\r\n'.encode() for k, v in felder.items()]
+    teile += [f'--{grenze}\r\nContent-Disposition: form-data; name="photo"; filename="kalender.png"\r\n'
+              "Content-Type: image/png\r\n\r\n".encode(), png, f"\r\n--{grenze}--\r\n".encode()]
+    return urllib.request.Request(url, data=b"".join(teile), headers={"Content-Type": f"multipart/form-data; boundary={grenze}"})
+
+
+def notify(st, text, tag=None):
+    """Nachricht in den Ausgang legen und senden. Faellt Telegram aus, bleibt sie dort bis zum naechsten Durchlauf.
+
+    tag ('JJJJ-MM-TT'): Tradekalender dieses Tages als Bild dazu. Das Bild entsteht erst beim Senden.
+    """
+    st.setdefault("ausgang", []).append(dict(t=int(time.time()), text=text) | (dict(kalender=tag) if tag else {}))
     flush(st)
+
+
+def liefern(st, m, text):
+    """Eine Nachricht aus dem Ausgang senden. Klappt der Kalender nicht, kommt wenigstens der Text."""
+    if m.get("kalender"):
+        try:
+            png = kalender.bild(m["kalender"], st["regeln"]["seit"])
+        except Exception as e:  # noqa: BLE001
+            print(f"Tradekalender nicht moeglich: {e!r}")
+        else:
+            lang = len(text.encode("utf-16-le")) // 2 > 1024        # mehr erlaubt Telegram unter einem Bild nicht
+            try:
+                send_foto("📅 Tradekalender" if lang else text, png)
+                if not lang:
+                    return
+            except Abgelehnt as e:
+                print(f"Bild abgelehnt: {e}")
+            m.pop("kalender")            # Bild ist erledigt: faellt jetzt der Text aus, kommt spaeter nur noch er
+    send(text)
 
 
 def flush(st):
@@ -65,7 +111,7 @@ def flush(st):
         m = aus[0]
         spaet = time.time() - m["t"] > C.SIGNAL_MAX_ALTER_MIN * 60
         try:
-            send((f"⏰ Verspätet (Telegram war nicht erreichbar), Stand {local(m['t'])} Uhr. Kurse sind nicht mehr aktuell.\n\n"
+            liefern(st, m, (f"⏰ Verspätet (Telegram war nicht erreichbar), Stand {local(m['t'])} Uhr. Kurse sind nicht mehr aktuell.\n\n"
                   if spaet else "") + m["text"])
         except Abgelehnt as e:
             print(f"Nachricht verworfen: {e}")
@@ -235,20 +281,8 @@ def check(st, now):
     flush(st)
     news.refresh(st)
 
-    # Wochenbericht: Sonntag 18 Uhr (Zuerich)
+    kalender.regeln_merken(st, now)
     z = datetime.fromtimestamp(now, tz=timezone.utc).astimezone(ZH)
-    week = z.strftime("%G-W%V")
-    if z.weekday() == 6 and z.hour >= 18 and st.get("last_report") != week:
-        part = ""
-        for line in journal.weekly_report(now).split("\n"):   # Telegram erlaubt max. 4096 Zeichen pro Nachricht
-            if len(part) + len(line) > 3500:
-                notify(st, part)
-                part = ""
-            part += line + "\n"
-        if part.strip():
-            notify(st, part)
-        st["last_report"] = week
-
     brake = journal.losses_today(now) >= C.MAX_LOSSES_PER_DAY
     today = z.strftime("%Y-%m-%d")
     mins = z.hour * 60 + z.minute
@@ -393,10 +427,13 @@ def check(st, now):
         notify(st, "\n".join(lines))
         st["closed_day"] = today
 
-    # 22:00: Tageszusammenfassung
-    if mins >= C.DAILY_REPORT[0] * 60 + C.DAILY_REPORT[1] and st.get("daily_day") != today \
-            and (not C.CLOSE_ALL or st.get("closed_day") == today):
-        txt = journal.daily_report(now)
+    # 22:00: Tageszusammenfassung mit Tradekalender, sonntags dazu der Wochenbericht.
+    # War der Bot am Abend ausgefallen, wird sie beim naechsten Durchlauf fuer den Vortag nachgeholt.
+    abend = z.replace(hour=C.DAILY_REPORT[0], minute=C.DAILY_REPORT[1], second=0, microsecond=0)
+    berichtstag = z if z >= abend else (z - timedelta(days=1)).replace(hour=23, minute=59)
+    tag = berichtstag.strftime("%Y-%m-%d")
+    if st.get("daily_day", "" if z >= abend else tag) < tag and (not C.CLOSE_ALL or st.get("closed_day") == tag):
+        txt = journal.daily_report(berichtstag.timestamp())
         if st["active"]:
             txt += "\n\nNoch offen (laufen über Nacht weiter, Meldung bei Ziel/Stop):"
             for key, a in st["active"].items():
@@ -407,8 +444,20 @@ def check(st, now):
                     txt += f", jetzt {fmt_price(a['kurs'])} ({r:+.1f} R)"
         else:
             txt += "\n\nKeine offenen Trades."
-        notify(st, txt)
-        st["daily_day"] = today
+        notify(st, txt, tag)
+        st["daily_day"] = tag
+
+        week = berichtstag.strftime("%G-W%V")
+        if berichtstag.weekday() == 6 and st.get("last_report") != week:
+            part = ""
+            for line in journal.weekly_report(berichtstag.timestamp()).split("\n"):   # Telegram erlaubt max. 4096 Zeichen
+                if len(part) + len(line) > 3500:
+                    notify(st, part)
+                    part = ""
+                part += line + "\n"
+            if part.strip():
+                notify(st, part)
+            st["last_report"] = week
 
     if errors == len(markets):
         raise SystemExit("Alle Datenabrufe fehlgeschlagen")
