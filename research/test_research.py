@@ -8,6 +8,7 @@ import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import engine as E  # noqa: E402
 import strategien as S  # noqa: E402
+import swing as SW  # noqa: E402
 
 
 def kurse(n=96 * 200, seed=3, sek=900):
@@ -24,6 +25,15 @@ def kopf(b, n):
 
 
 class KeineZukunft(unittest.TestCase):
+    def test_swing_strategien_kennen_die_zukunft_nicht(self):
+        ganz = E.resample(kurse(), 1)
+        n = len(ganz.t) - 700
+        teil = kopf(ganz, n)
+        for name, (fn, gitter) in SW.STRATEGIEN.items():
+            for p in gitter:
+                for x, y in zip(fn(ganz, **p), fn(teil, **p)):
+                    self.assertTrue(np.array_equal(np.nan_to_num(x[:n]).astype(bool), np.nan_to_num(y).astype(bool)), (name, p))
+
     def test_signale_aendern_sich_nicht_durch_spaetere_kerzen(self):
         ganz = E.resample(kurse(), 1)
         teil = kopf(ganz, len(ganz.t) - 700)

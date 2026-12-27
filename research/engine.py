@@ -26,6 +26,8 @@ M15 = 900
 ORDNER = os.environ.get("TW_KURSE", os.path.join(os.path.expanduser("~"), ".cache", "tw-kurse"))
 KERN = ("BTC", "ETH", "SOL")
 GEGENPROBE = ("XRP", "BNB", "DOGE", "LINK", "AVAX", "ADA", "LTC")
+UNGESEHEN = ("BCH", "DOT", "ATOM", "TRX", "ETC", "XLM", "UNI", "NEAR", "AAVE", "FIL", "NEO",      # nur zur Pruefung der Swing-Suche
+             "EOS", "WAVES", "MATIC", "LUNA", "FTT")                                               # auch gescheiterte und umbenannte Coins
 
 
 @dataclass

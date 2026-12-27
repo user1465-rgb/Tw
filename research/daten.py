@@ -87,7 +87,7 @@ def main():
     for o in ("raw", "fund", "metr", "fut"):
         os.makedirs(os.path.join(E.ORDNER, o), exist_ok=True)
     J = []
-    for c in E.KERN + E.GEGENPROBE:
+    for c in E.KERN + E.GEGENPROBE + E.UNGESEHEN:
         J += [(f"spot/monthly/klines/{c}USDT/15m/{c}USDT-15m-{m}.zip", "raw") for m in monate(2017)]
         J += [(f"spot/daily/klines/{c}USDT/15m/{c}USDT-15m-{d}.zip", "raw") for d in tage(HEUTE.replace(day=1))]
         J += [(f"futures/um/monthly/fundingRate/{c}USDT/{c}USDT-fundingRate-{m}.zip", "fund") for m in monate(2020)]
@@ -97,7 +97,7 @@ def main():
     J += [(f"futures/um/monthly/klines/BTCDOMUSDT/1h/BTCDOMUSDT-1h-{m}.zip", "fut") for m in monate(2021)]
     with cf.ThreadPoolExecutor(32) as ex:
         list(ex.map(speichern, J))
-    for c in E.KERN + E.GEGENPROBE:                  # Zwischenspeicher erneuern
+    for c in E.KERN + E.GEGENPROBE + E.UNGESEHEN:                  # Zwischenspeicher erneuern
         if os.path.exists(p := os.path.join(E.ORDNER, f"{c}.npz")):
             os.remove(p)
         E.load(c)

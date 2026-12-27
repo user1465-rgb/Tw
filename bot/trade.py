@@ -22,6 +22,28 @@ def is_quiet(ts):
     return start <= m < end
 
 
+def swing_termin(close_t):
+    """Wann ein Swing-Signal gemeldet wird: beim Kerzenschluss, in der Ruhezeit erst um 07:00."""
+    while is_quiet(close_t):
+        close_t += gran()
+    return close_t
+
+
+def swing_faellig(now):
+    """Letzter Termin vor 'now' und die Kerzen dazu: (Termin, [(Stunden, Kerzenschluss), ...]) oder None."""
+    funde = {}
+    for h in C.SWING["hours"]:
+        s = h * 3600
+        for close_t in range(int(now) // s * s, int(now) - 86400, -s):
+            t = swing_termin(close_t)
+            if t <= now:
+                funde.setdefault(t, {}).setdefault(h, close_t)      # nur die neueste Kerze je Zeitebene
+    if not funde:
+        return None
+    t = max(funde)
+    return (t, list(funde[t].items())) if now - t <= C.SWING["spaet_h"] * 3600 else None
+
+
 def allowed(sig, kind):
     """Darf dieses Signal gemeldet werden? (Ruhezeit, US-Handelsschluss)"""
     close_ts = sig["t"] + gran()

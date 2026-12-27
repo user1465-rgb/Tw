@@ -22,7 +22,7 @@ import run  # noqa: E402
 import strategy  # noqa: E402
 import trade  # noqa: E402
 
-START = 1_750_000_000 // 14400 * 14400
+START = 1_750_000_000 // 86400 * 86400
 
 
 def candles(n, seed, price=100.0, vol=0.004):
@@ -31,12 +31,14 @@ def candles(n, seed, price=100.0, vol=0.004):
     for i in range(n):
         if i % 400 == 0:
             drift = rnd.uniform(-1, 1) * vol * 0.15
+        if i % 32 == 0:
+            menge = rnd.choice((1, 1, 1, 6))              # manche 8 Stunden mit viel Volumen
         o = c
         path = [o]
         for _ in range(4):
             path.append(path[-1] * (1 + drift / 4 + rnd.gauss(0, vol / 2)))
         c = path[-1]
-        out.append(dict(t=START + i * 900, o=o, h=max(path), l=min(path), c=c, v=1.0))
+        out.append(dict(t=START + i * 900, o=o, h=max(path), l=min(path), c=c, v=menge * rnd.uniform(0.5, 1.5)))
     return out
 
 
@@ -44,24 +46,18 @@ def replay(markets, start, end):
     """Laesst den echten run.main() alle 15 Minuten mit gestellter Uhr laufen und sammelt die Trades."""
     bars = {(C.CRYPTO[m], 900): b for m, b in markets.items()}
     bars |= {(C.CRYPTO[m], 3600): data.resample(b, "crypto", 60) for m, b in markets.items()}
+    bars |= {(C.CRYPTO[m], 86400): strategy.group_hours(data.resample(b, "crypto", 60), 24) for m, b in markets.items()}
     times = {k: [x["t"] for x in v] for k, v in bars.items()}
-    now, out, cache = [0], [], {}
+    now, out = [0], []
 
     def coinbase(prod, days=None, pages=3, gran=900):
         i = bisect.bisect_right(times[prod, gran], now[0] - gran)
         return bars[prod, gran][max(0, i - 300 * pages):i]
 
-    echt_group, echt_signal, echt_add = strategy.group_hours, strategy.breakout_tp, journal.add
-
-    def signal(x, p):                       # gleiche Kerzen nicht jede Viertelstunde neu rechnen
-        b, hours = x
-        k = (id(p), b[0]["c"], b[-1]["t"], b[-1]["c"])
-        if k not in cache:
-            cache[k] = echt_signal(echt_group(b, hours), p)[-1:]
-        return cache[k]
+    echt_add = journal.add
 
     def add(name, kind, a, res):
-        out.append((name, a["side"], a["ft"] + 900, a["entry"], res["reason"], res["price"], res["t"] + 900))
+        out.append((name, a["side"], a["ft"] + 900, round(a["entry"], 6), res["reason"], round(res["price"], 2), res["t"] + 900))
         echt_add(name, kind, a, res)
 
     with tempfile.TemporaryDirectory() as d, contextlib.ExitStack() as st, contextlib.redirect_stdout(io.StringIO()):
@@ -69,8 +65,7 @@ def replay(markets, start, end):
                 (run, "STATE", d + "/state.json"), (journal, "PATH", d + "/trades.csv"), (run.time, "time", lambda: now[0]),
                 (data, "coinbase", coinbase), (run, "send", lambda t: None), (journal, "add", add),
                 (journal, "weekly_report", lambda n: ""), (run.news, "refresh", lambda s: None),
-                (run.orderflow, "fetch", lambda s: None),
-                (strategy, "group_hours", lambda b, h: (b, h)), (strategy, "breakout_tp", signal)):
+                (run.orderflow, "fetch", lambda s: None)):
             st.enter_context(mock.patch.object(obj, attr, neu))
         for t in range(start, end + 1, 900):
             now[0] = t + 45
@@ -78,30 +73,48 @@ def replay(markets, start, end):
     return out
 
 
-def same(live, bt, end):
-    lab = {"bo1": " (Ausbruch 1h)", "bo2": " (Ausbruch 2h)", "bo4": " (Ausbruch 4h)"}
-    b = [(t["coin"] + lab[t["strat"]], t["side"], t["signal"], t["entry"], t["reason"], t["exit"], t["ende"])
-         for t in bt if t["ende_gesehen"] <= end]
-    return sorted(live), sorted(b)
-
-
 class GleichWieLive(unittest.TestCase):
     def test_backtest_macht_dieselben_trades_wie_run_main(self):
-        n = 96 * 165                        # 150 Tage Vorlauf wie live, dann 12 Tage Ablauf
-        markets = {m: candles(n, i, p) for i, (m, p) in enumerate((("BTC/USD", 50000), ("ETH/USD", 1600), ("SOL/USD", 60)))}
-        start, end = START + 152 * 86400, START + 164 * 86400
-        live, bt = same(replay(markets, start, end), backtest.simulate(markets, start=start, end=end), end)
-        self.assertGreater(len(live), 25)
-        self.assertEqual(live, bt)
+        tage = 330                          # Vorlauf wie live (EMA 200), dann 100 Tage Ablauf
+        markets = {m: candles(96 * tage, i + 3, p) for i, (m, p) in enumerate((("BTC/USD", 50000), ("ETH/USD", 1600), ("SOL/USD", 60)))}
+        start, end = START + 229 * 86400 + 6 * 3600, START + (tage - 1) * 86400
+        live = replay(markets, start, end)
+        bt = [(t["coin"] + " (Swing)", t["side"], t["gemeldet"], round(t["entry"], 6), t["reason"], round(t["exit"], 2), t["ende"])
+              for t in backtest.simulate(markets, start=start, end=end) if t["ende"] <= end]
+        self.assertGreater(len(live), 10)
+        self.assertEqual(sorted(live), sorted(bt))
 
 
 class Regeln(unittest.TestCase):
     def test_signale_kennen_die_zukunft_nicht(self):
-        bars = data.resample(candles(96 * 40, 7), "crypto", 60)
-        for s in C.CRYPTO_STRATS:
-            ganz = strategy.breakout_tp(strategy.group_hours(bars, C.BOX[s]["hours"]), C.BOX[s])
-            teil = strategy.breakout_tp(strategy.group_hours(bars[:-100], C.BOX[s]["hours"]), C.BOX[s])
-            self.assertEqual(ganz[:len(teil)], teil)
+        bars = data.resample(candles(96 * 330, 7), "crypto", 60)
+        ganz = strategy.swing(strategy.group_hours(bars, 8), 8)
+        teil = strategy.swing(strategy.group_hours(bars[:-800], 8), 8)
+        self.assertEqual(ganz[:len(teil)], teil)
+        self.assertTrue(any(teil))
+
+    def test_signal_braucht_ausbruch_trend_und_volumen(self):
+        bars = [dict(t=i * 28800, o=100 + i, h=100.5 + i, l=99.5 + i, c=100 + i, v=10.0) for i in range(260)]
+        self.assertFalse(any(strategy.swing(bars, 8)))          # neue Hochs, aber normales Volumen
+        bars[-1]["v"] = 25.0
+        s = strategy.swing(bars, 8)[-1]
+        self.assertEqual((s["side"], s["volumen"], s["close_t"]), ("LONG", 2.5, 260 * 28800))
+        bars[-1]["c"] = 358.5                                    # kein Schluss ueber dem alten Hoch
+        self.assertIsNone(strategy.swing(bars, 8)[-1])
+
+    def test_ziel_ist_doppelt_so_weit_wie_der_stop(self):
+        for side, g in (("LONG", 1), ("SHORT", -1)):
+            t = strategy.swing_trade(dict(side=side, atr=4.0), 200.0, 0)
+            self.assertEqual((t["sl"], t["tp"]), (200 - 10 * g, 200 + 20 * g))
+
+    def test_termine(self):
+        ts = lambda *a: int(datetime(*a, tzinfo=timezone.utc).timestamp())  # noqa: E731
+        nacht = ts(2026, 1, 15)                                   # 01:00 Zuerich: Meldung um 07:00 = 06:00 UTC
+        self.assertEqual(trade.swing_termin(nacht), nacht + 6 * 3600)
+        self.assertEqual(trade.swing_termin(ts(2026, 7, 15)), ts(2026, 7, 15, 5))
+        self.assertEqual(trade.swing_faellig(nacht + 6 * 3600 + 45), (nacht + 6 * 3600, [(24, nacht), (12, nacht), (8, nacht)]))
+        self.assertEqual(trade.swing_faellig(nacht + 8 * 3600 + 45), (nacht + 8 * 3600, [(8, nacht + 8 * 3600)]))
+        self.assertEqual(trade.swing_faellig(nacht + 16 * 3600 + 45 + 4 * 3600), None)
 
     def test_unfertige_kerzen_zaehlen_nicht(self):
         h1 = data.resample(candles(96, 3), "crypto", 60)
@@ -161,7 +174,7 @@ class Zuverlaessigkeit(unittest.TestCase):
             raise OSError("Telegram weg")
         self.gesendet.append(text)
 
-    def fetch(self, kind, sym):
+    def fetch(self, kind, sym, seit=None):
         if not self.kurse_ok:
             raise RuntimeError("weg")
         return [dict(t=self.now // 900 * 900 - 900 * i, o=100, h=103, l=99.5, c=100, v=1) for i in range(400, 0, -1)]
@@ -218,6 +231,35 @@ class Zuverlaessigkeit(unittest.TestCase):
         vor, nach = journal.usd(journal.load())
         self.assertAlmostEqual(vor, -50.0)            # Position auf Kontogroesse begrenzt: 50 statt 100 USD
         self.assertAlmostEqual(nach, -65.0)
+
+
+class SwingLive(unittest.TestCase):
+    KURS = dict(t=0, c=360.0)
+
+    def kerzen(self, bis, volumen=25.0):
+        b = [dict(t=bis - (260 - i) * 28800, o=100 + i, h=100.5 + i, l=99.5 + i, c=100 + i, v=10.0) for i in range(260)]
+        b[-1]["v"] = volumen
+        return b
+
+    def signal(self, faellig, tag, std):
+        with mock.patch.object(data, "coinbase", lambda *a, gran, **k: tag if gran == 86400 else std), \
+                mock.patch.object(strategy, "group_hours", lambda b, h: b), \
+                mock.patch.object(data, "closed_only", lambda b, gran: b):
+            return run.swing_signal("BTC-USD", faellig, self.KURS)
+
+    def test_fehlende_tageskerze_blockiert_die_anderen_nicht(self):
+        t = 2_000 * 86400
+        self.assertEqual(self.signal([(24, t), (8, t)], [], self.kerzen(t))["tf"], 480)
+        with self.assertRaises(RuntimeError):             # sonst in 15 Minuten noch einmal versuchen
+            self.signal([(24, t), (8, t)], [], self.kerzen(t, 10.0))
+
+    def test_meldung_mit_hebel_und_haltedauer(self):
+        t = 2_000 * 86400
+        s = self.signal([(8, t)], [], self.kerzen(t))
+        text = run.signal_text("BTC/USD", "crypto", s)
+        self.assertIn("Chance/Risiko: 1:2", text)
+        self.assertIn("Hebel: höchstens 5×", text)
+        self.assertIn("Nach 45 Tagen", text)
 
 
 class Kosten(unittest.TestCase):

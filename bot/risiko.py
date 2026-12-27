@@ -1,6 +1,6 @@
 """Kontoregeln fuer Spot und Futures: darf ein Trade eroeffnet werden, und wie gross?
 
-Noch nicht im Live-Bot aktiv (kommt mit dem Paper-Trading-Modus). Keine Boersenanbindung.
+Der Live-Bot benutzt davon nur hebel() fuer die Angabe in der Meldung. Keine Boersenanbindung.
 """
 from dataclasses import dataclass
 
