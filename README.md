@@ -1,6 +1,6 @@
 # Tw – Trading-Signal-Bot
 
-Der Bot sucht alle 15 Minuten nach Long/Short-Signalen und schickt sie an Telegram (@Twoscibot).
+Der Bot sucht Long/Short-Signale für Swing-Trades (mehrere Tage) und schickt sie an Telegram (@Twoscibot).
 **Er handelt nie selbst.** Du entscheidest und führst die Trades von Hand im TradingView Paper Trading aus.
 Keine Anlageberatung.
 
@@ -8,28 +8,32 @@ Keine Anlageberatung.
 
 - **Werte:** nur BTC, ETH, SOL – rund um die Uhr handelbar (US-Aktien seit 24.12.2026 ausgeschaltet,
   wieder einschaltbar in `bot/config.py` unter `STOCKS`).
-- **Strategie (seit 25.12.2026, Nachmittag): Trend-Ausbruch mit einem nahen Ziel**, dreimal: auf 1-, 2- und 4-Std.-Kerzen.
-  - Long, wenn der Schlusskurs über dem Hoch der letzten 20 Kerzen **und** über der EMA 200 liegt. Short umgekehrt.
-  - Stop-Loss 2 × ATR, **ein Ziel bei 1 × ATR** (halb so weit wie der Stop). Höchstens 72 Std. halten.
-  - Pro Coin und Zeitebene höchstens 1 offener Trade. Etwa 4 Signale pro Tag.
-  - Bewusst **ohne Rücksicht auf Gebühren** ausgelegt (Wunsch). Backtest 2018–2026 (Binance, ohne Gebühren):
-    Trefferquote ~70 %, im Schnitt +0.05 R pro Trade, kein Jahr im Minus. Coinbase 2025–26: 69 %, ebenfalls im Plus.
-    **Achtung:** Schon mit 0.1 % Gebühren pro Trade liegt das Ergebnis bei null; mit echten Börsengebühren im Minus.
-- **Abgeschaltet:** Two Pole Oscillator (15 Min): über 9 Jahre klar im Minus (Trefferquote 29 %). Trend-Ausbruch 1 Std. mit Ziel 1:2: Trefferquote nur ~38 %. Teilgewinn-Version (Ziel 1 / Ziel 2) lief am 25.12. vormittags.
-- **Positionsgrösse:** 1 % Risiko von 10'000 USD = 100 USD, aber höchstens so gross wie das Konto (kein Hebel).
-- Der Bot meldet Ziel 1, Ziel 2, Stop und Zeitablauf.
+- **Strategie: Swingtrading, Ausbruch mit viel Volumen** auf Tages-, 12- und 8-Std.-Kerzen.
+  - Long, wenn eine Kerze über dem Hoch der letzten 20 Kerzen **und** über der EMA 200 schliesst **und** ihr Volumen
+    mindestens doppelt so hoch ist wie üblich. Short umgekehrt.
+  - Stop-Loss 2.5 × ATR, **Take-Profit doppelt so weit weg (Chance/Risiko 1:2)**. Höchstens 45 Tage halten, meistens sind es etwa 6 Tage.
+  - Pro Coin höchstens 1 offener Trade. Etwa ein Signal pro Woche.
+  - Backtest 2018–2026 ohne Gebühren: 51 % Treffer (Gewinnschwelle bei 1:2 ist 33 %), im Schnitt +0.48 R pro Trade, kein Jahr im Minus.
+    Mit Coinbase-Kursen seit 2022: 47 % und +0.31 R. Schwächere Jahre: 2024 und 2025 mit +0.1 bis +0.2 R. Warum genau diese Regeln: [`docs/swing.md`](docs/swing.md).
+- **Positionsgrösse:** 1 % Risiko von 10'000 USD = 100 USD. Jede Meldung nennt den höchsten sinnvollen Hebel (isoliert, höchstens 5×):
+  Die Liquidation muss mindestens doppelt so weit weg sein wie der Stop.
+- Der Bot meldet Ziel, Stop und Zeitablauf.
 - **Trefferliste:** jeder abgeschlossene Trade steht in `state/trades.csv`. Jeden Sonntag um 18 Uhr kommt ein Wochenbericht.
-- **News-Pause:** keine Signale 30 Min vor bis 60 Min nach wichtigen US-Terminen (Zinsentscheid, Inflation, Arbeitsmarkt).
-  Mit Twelve-Data-Key zusätzlich keine Signale für eine Aktie am Tag ihrer Quartalszahlen und am Tag danach.
 - **Tagesbremse:** nach 3 Verlusten an einem Tag bis zum nächsten Tag keine neuen Signale.
 - **Kein Zwangsschluss mehr:** Trades laufen auch über Nacht weiter, bis Ziel, Stop-Loss oder die maximale Haltedauer erreicht ist.
 - **22:00 Uhr:** Tageszusammenfassung mit allen heute abgeschlossenen Trades und den noch offenen Trades.
-- **Ruhezeit:** 21:45–07:00 Uhr keine neuen Signale. Was nachts passiert (Ziel/Stop erreicht), kommt am Morgen ab 07:00 gesammelt.
+- **Ruhezeit:** 21:45–07:00 Uhr keine Meldungen. Was nachts passiert, kommt um 07:00. Auch Signale aus der Nacht kommen um 07:00, mit dem dann gültigen Kurs.
 - Einstellungen kannst du in `bot/config.py` ändern.
 
 ## Backtest
 
-Ergebnis: [`backtest/ergebnis.md`](backtest/ergebnis.md). Neu rechnen: *Actions → Backtest → Run workflow*.
+Gerechnet wird die aktive Strategie mit demselben Code wie im Live-Bot.
+Ergebnis: [`backtest/ergebnis.md`](backtest/ergebnis.md) (Binance ab 2018) und
+[`backtest/ergebnis_coinbase.md`](backtest/ergebnis_coinbase.md) (Coinbase, 5 Jahre).
+Neu rechnen: *Actions → Backtest → Run workflow*. Tests: `python3 -m unittest discover tests`.
+
+Regeln, gefundene Fehler und Plan: [`docs/bestandsaufnahme.md`](docs/bestandsaufnahme.md).
+Suche nach der Swing-Strategie: [`docs/swing.md`](docs/swing.md). Frühere Versuche: [`docs/phase3-8.md`](docs/phase3-8.md).
 
 ## Einrichten (Schritt für Schritt, geht auf iPad/iPhone im Browser)
 

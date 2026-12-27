@@ -1,33 +1,5 @@
 {
  "active": {
-  "BTC/USD|BO2": {
-   "entry": 50342.78,
-   "ft": 1798191900,
-   "max_h": 72,
-   "of": "dagegen; Druck1h -8%; Druck4h -9%; OI4h +6.5%; LS 0.73",
-   "risk": 1417.6528278208104,
-   "rr": 3.0,
-   "side": "LONG",
-   "sl": 48925.127172179185,
-   "strat": "Trend-Ausbruch 2 Std.",
-   "t": 1798185600,
-   "tp": 54595.73848346243,
-   "tp1": 51406.019620865605
-  },
-  "ETH/USD|BO2": {
-   "entry": 1609.25,
-   "ft": 1798199100,
-   "max_h": 72,
-   "of": "passt; Druck1h +63%; Druck4h +46%; OI4h +20.6%; LS 0.74",
-   "risk": 47.44878658897468,
-   "rr": 3.0,
-   "side": "LONG",
-   "sl": 1561.8012134110254,
-   "strat": "Trend-Ausbruch 2 Std.",
-   "t": 1798192800,
-   "tp": 1751.596359766924,
-   "tp1": 1644.836589941731
-  },
   "ETH/USD|BO4": {
    "entry": 1609.25,
    "ft": 1798199100,
@@ -41,41 +13,23 @@
    "t": 1798185600,
    "tp": 1825.256243175057,
    "tp1": 1663.2515607937644
-  },
-  "SOL/USD|BO2": {
-   "entry": 62.36,
-   "ft": 1798199100,
-   "max_h": 72,
-   "of": "gemischt; Druck1h +15%; Druck4h -8%; OI4h -7.6%; LS 0.75",
-   "risk": 1.7168137914503538,
-   "rr": 3.0,
-   "side": "LONG",
-   "sl": 60.64318620854964,
-   "strat": "Trend-Ausbruch 2 Std.",
-   "t": 1798192800,
-   "tp": 67.51044137435106,
-   "tp1": 63.647610343587765
   }
  },
  "closed_day": "2026-12-24",
- "daily_day": "2026-12-24",
+ "daily_day": "2026-12-26",
  "news": {
-  "date": "2026-12-25",
+  "date": "2026-12-27",
   "earnings": [],
   "errors": [
    "Quartalszahlen: kein TWELVEDATA_API_KEY, Quartalszahlen-Pause aus"
   ],
   "macro": [
    [
-    1798032600,
-    "Core PCE Price Index m/m"
-   ],
-   [
-    1798032600,
-    "Final GDP q/q"
+    1798657200,
+    "FOMC Meeting Minutes"
    ]
   ],
-  "tried": 1798201870.2719834
+  "tried": 1798388145.000307
  },
  "night": [],
  "sent": [
@@ -103,6 +57,11 @@
   "BTC/USD|BO2|1798185600|LONG",
   "ETH/USD|BO2|1798192800|LONG",
   "ETH/USD|BO4|1798185600|LONG",
-  "SOL/USD|BO2|1798192800|LONG"
+  "SOL/USD|BO2|1798192800|LONG",
+  "ETH/USD|BO1|1798354800|LONG",
+  "BTC/USD|BO1|1798358400|LONG",
+  "ETH/USD|BO1|1798358400|LONG",
+  "SOL/USD|BO1|1798358400|LONG",
+  "BTC/USD|BO1|1798369200|LONG"
  ]
 }

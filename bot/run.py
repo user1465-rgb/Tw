@@ -18,12 +18,19 @@ import data  # noqa: E402
 import journal  # noqa: E402
 import news  # noqa: E402
 import orderflow  # noqa: E402
+import risiko  # noqa: E402
 import strategy  # noqa: E402
 from strategy import analyze, fmt_price  # noqa: E402
-from trade import ZH, gran, allowed, follow, position, is_quiet, tp1_time  # noqa: E402
+from trade import ZH, gran, allowed, follow, position, is_quiet, swing_faellig, tp1_time  # noqa: E402
 
 STATE = os.path.join(os.path.dirname(__file__), "..", "state", "state.json")
-MAX_AGE = 40 * 60   # aeltere Signale (z. B. wenn GitHub einen Lauf verspaetet) nicht mehr senden
+MAX_AGE = C.SIGNAL_MAX_ALTER_MIN * 60
+KEYS = {"tpo": "", "bo": "|BO", "bo1": "|BO1", "bo2": "|BO2", "bo4": "|BO4", "swing": "|SWING"}      # Schluessel in state.json
+LABEL = {"tpo": "", "bo": " (Ausbruch)", "bo1": " (Ausbruch 1h)", "bo2": " (Ausbruch 2h)", "bo4": " (Ausbruch 4h)", "swing": " (Swing)"}
+
+
+class Abgelehnt(RuntimeError):
+    """Telegram nimmt genau diese Nachricht nie an (z. B. zu lang)."""
 
 
 def send(text):
@@ -41,7 +48,31 @@ def send(text):
         with urllib.request.urlopen(req, timeout=30) as r:
             r.read()
     except urllib.error.HTTPError as e:
-        raise RuntimeError(f"Telegram lehnt ab ({e.code}): {e.read().decode()[:200]}") from None
+        art = Abgelehnt if e.code == 400 else RuntimeError
+        raise art(f"Telegram lehnt ab ({e.code}): {e.read().decode()[:200]}") from None
+
+
+def notify(st, text):
+    """Nachricht in den Ausgang legen und senden. Faellt Telegram aus, bleibt sie dort bis zum naechsten Durchlauf."""
+    st.setdefault("ausgang", []).append(dict(t=int(time.time()), text=text))
+    flush(st)
+
+
+def flush(st):
+    """Ausgang der Reihe nach senden. Beim ersten Fehler aufhoeren, damit die Reihenfolge bleibt."""
+    aus = st.setdefault("ausgang", [])
+    while aus:
+        m = aus[0]
+        spaet = time.time() - m["t"] > C.SIGNAL_MAX_ALTER_MIN * 60
+        try:
+            send((f"⏰ Verspätet (Telegram war nicht erreichbar), Stand {local(m['t'])} Uhr. Kurse sind nicht mehr aktuell.\n\n"
+                  if spaet else "") + m["text"])
+        except Abgelehnt as e:
+            print(f"Nachricht verworfen: {e}")
+        except Exception as e:  # noqa: BLE001
+            print(f"Telegram nicht erreichbar, {len(aus)} Nachrichten warten: {e}")
+            return
+        aus.pop(0)
 
 
 def local(ts):
@@ -84,6 +115,11 @@ def signal_text(name, kind, s, test=False, of=None):
         f"Grösse: {qty} {unit} (≈ {fmt_price(pos['notional'])} USD)",
         f"Risiko: {pos['risk_usd']:.0f} USD"
         + (" (Position auf Kontogrösse begrenzt)" if pos["capped"] else f" ({C.RISK_PCT:g} % von {C.ACCOUNT_USD:,} USD)".replace(",", "'")),
+    ]
+    if kind == "crypto":
+        h = risiko.hebel(s, risiko.FUTURES)
+        lines.append(f"Hebel: höchstens {h}× (isoliert), Einsatz dann ≈ {fmt_price(pos['notional'] / h)} USD")
+    lines += [
         "",
         "Begründung:",
     ]
@@ -94,6 +130,8 @@ def signal_text(name, kind, s, test=False, of=None):
         lines.append("")
     if kind == "stock":
         lines.append("Spätestens zum US-Börsenschluss (22:00) schliessen.")
+    elif s.get("max_h", 0) > 96:
+        lines.append(f"Swing-Trade: läuft meist mehrere Tage. Nach {s['max_h'] // 24} Tagen ohne Ziel/Stop schliessen.")
     else:
         lines.append(f"Nach {s.get('max_h', C.CRYPTO_MAX_HOURS)} Std. ohne Ziel/Stop schliessen.")
     lines.append("Keine Anlageberatung.")
@@ -124,12 +162,37 @@ def save_state(st):
         f.write("\n")
 
 
-def fetch(kind, sym):
+def fetch(kind, sym, seit=None):
+    """15-Min-Kerzen, mindestens zurueck bis 'seit' (Beginn des aeltesten offenen Trades)."""
     if kind == "crypto":
-        bars = data.closed_only(data.coinbase(sym, pages=6 * C.TIMEFRAME_MIN // 15))
+        seiten = 0 if seit is None else int((time.time() - seit) / (300 * gran())) + 2
+        bars = data.closed_only(data.coinbase(sym, pages=max(6, seiten)))
+        if not bars or time.time() - bars[-1]["t"] - gran() > 45 * 60:
+            raise RuntimeError("Kurse veraltet")
     else:
         bars = data.closed_only(data.stock(sym, "60d"))
     return data.resample(bars, kind, C.TIMEFRAME_MIN)
+
+
+def swing_signal(sym, faellig, kurs):
+    """Trade zum aktuellen Kurs, falls eine der gerade faelligen Kerzen ein Signal gibt. kurs: letzte fertige 15-Min-Kerze."""
+    h1 = fehlt = None
+    for hrs, close_t in faellig:
+        if hrs == 24:
+            bars = data.closed_only(data.coinbase(sym, pages=3, gran=86400), gran=86400)
+        else:
+            if h1 is None:
+                h1 = data.closed_only(data.coinbase(sym, pages=22, gran=3600), gran=3600)
+            bars = strategy.group_hours(h1, hrs)
+        if not bars or bars[-1]["t"] + hrs * 3600 < close_t:
+            fehlt = hrs                    # eine andere faellige Kerze kann trotzdem ein Signal geben
+            continue
+        sg = next((x for x in strategy.swing(bars, hrs)[-3:] if x and x["close_t"] == close_t), None)
+        if sg:
+            return strategy.swing_trade(sg, kurs["c"], kurs["t"])
+    if fehlt:
+        raise RuntimeError(f"{fehlt}-Std.-Kerze fehlt noch")
+    return None
 
 
 def main():
@@ -145,7 +208,31 @@ def main():
         return
 
     st = load_state()
+    try:
+        check(st, now)
+    finally:
+        save_state(st)      # auch nach einem Fehler: sonst kaemen Meldungen beim naechsten Mal doppelt
+
+
+def outage(st, name, ok, quiet):
+    """Warnen, wenn ein Markt laenger keine frischen Kurse liefert, und melden, wenn sie wieder da sind."""
+    n = st.setdefault("ausfall", {})
+    k = 0 if ok else n.get(name, 0) + 1
+    text = None
+    if k == C.AUSFALL_NACH:
+        text = f"⚠️ {name}: seit etwa einer Stunde keine frischen Kurse. Offene Trades bitte selbst im Auge behalten."
+    elif ok and n.get(name, 0) >= C.AUSFALL_NACH:
+        text = f"✅ {name}: Kurse sind wieder da."
+    n[name] = k
+    if text and quiet:
+        st["night"].append(text)
+    elif text:
+        notify(st, text)
+
+
+def check(st, now):
     errors = 0
+    flush(st)
     news.refresh(st)
 
     # Wochenbericht: Sonntag 18 Uhr (Zuerich)
@@ -155,11 +242,11 @@ def main():
         part = ""
         for line in journal.weekly_report(now).split("\n"):   # Telegram erlaubt max. 4096 Zeichen pro Nachricht
             if len(part) + len(line) > 3500:
-                send(part)
+                notify(st, part)
                 part = ""
             part += line + "\n"
         if part.strip():
-            send(part)
+            notify(st, part)
         st["last_report"] = week
 
     brake = journal.losses_today(now) >= C.MAX_LOSSES_PER_DAY
@@ -169,7 +256,7 @@ def main():
     quiet = is_quiet(now)
     night = st.setdefault("night", [])     # Meldungen aus der Nachtruhe, werden um 07:00 gesammelt geschickt
     if night and not quiet:
-        send("🌙 Über Nacht passiert:\n\n" + "\n\n".join(night))
+        notify(st, "🌙 Über Nacht passiert:\n\n" + "\n\n".join(night))
         night.clear()
     closed_now, not_closed = [], []
     markets = [(n, "crypto", s) for n, s in C.CRYPTO.items()] + [(n, "stock", s) for n, s in C.STOCKS.items()]
@@ -177,26 +264,27 @@ def main():
         if kind == "crypto":
             strats = list(C.CRYPTO_STRATS)
             # alte Strategien nur noch zu Ende verfolgen, keine neuen Signale
-            strats += [x for x in ("tpo", "bo") if x not in strats and (name if x == "tpo" else f"{name}|BO") in st["active"]]
+            strats += [x for x in KEYS if x not in strats and name + KEYS[x] in st["active"]]
         else:
             strats = ["tpo"]
-        keys = {"tpo": name, "bo": f"{name}|BO", "bo1": f"{name}|BO1", "bo2": f"{name}|BO2", "bo4": f"{name}|BO4"}
-        h1 = None
         if kind == "stock" and name not in st["active"]:
             ny = datetime.now(news.NY)
             if ny.weekday() >= 5 or not (9 * 60 + 30 <= ny.hour * 60 + ny.minute <= 16 * 60 + 15):
                 continue   # Boerse zu: Aktien gar nicht erst abfragen
         try:
-            bars = fetch(kind, sym)
+            offen = [st["active"][name + KEYS[x]] for x in strats if name + KEYS[x] in st["active"]]
+            bars = fetch(kind, sym, min((a.get("ft", a["t"]) for a in offen), default=None))
         except Exception as e:  # noqa: BLE001
             print(f"{name}: {e}")
             errors += 1
+            outage(st, name, False, quiet)
             continue
+        outage(st, name, True, quiet)
         if len(bars) < 300:
             print(f"{name}: zu wenige Kerzen ({len(bars)})")
             continue
         for strat in strats:
-            key = keys[strat]
+            key = name + KEYS[strat]
             # 1) offenen Trade verfolgen
             a = st["active"].get(key)
             if a:
@@ -211,15 +299,14 @@ def main():
                         if quiet:
                             night.append(result_text(key, a, res))
                         else:
-                            send(result_text(key, a, res))
+                            notify(st, result_text(key, a, res))
                     print(f"{key}: Trade beendet {res['reason']} {res['r']:+.2f} R")
-                    label = {"tpo": "", "bo": " (Ausbruch)", "bo1": " (Ausbruch 1h)", "bo2": " (Ausbruch 2h)", "bo4": " (Ausbruch 4h)"}[strat]
-                    journal.add(name + label, kind, a, res)
+                    journal.add(name + LABEL[strat], kind, a, res)
                     del st["active"][key]
                     if not brake and journal.losses_today(now) >= C.MAX_LOSSES_PER_DAY:
                         brake = True
                         if not quiet:
-                            send(f"🛑 Tagesbremse: {C.MAX_LOSSES_PER_DAY} Verluste heute. Bis morgen keine neuen Signale.")
+                            notify(st, f"🛑 Tagesbremse: {C.MAX_LOSSES_PER_DAY} Verluste heute. Bis morgen keine neuen Signale.")
                 else:
                     if a.get("tp1") and not a.get("tp1_done") and tp1_time(bars, a) is not None:
                         a["tp1_done"] = True
@@ -230,13 +317,36 @@ def main():
                         if quiet:
                             night.append(msg)
                         else:
-                            send(msg)
+                            notify(st, msg)
                     print(f"{key}: Trade läuft noch")
-                    continue
-                if strat not in C.CRYPTO_STRATS and kind == "crypto":
-                    continue   # alte Strategie: keine neuen Signale mehr
+                    a["kurs"] = bars[-1]["c"]
 
             # 2) neues Signal
+            if strat == "swing":
+                f = None if quiet else swing_faellig(now)
+                if not f or st.setdefault("geprueft", {}).get(name) == f[0]:
+                    continue
+                sg = None
+                if key in st["active"] or brake:
+                    print(f"{key}: Termin {local(f[0])} ausgelassen ({'Tagesbremse' if brake else 'Trade offen'})")
+                else:
+                    try:
+                        sg = swing_signal(sym, f[1], bars[-1])
+                    except Exception as e:  # noqa: BLE001
+                        print(f"{key}: {e}, nächster Versuch in 15 Minuten")
+                        continue
+                st["geprueft"][name] = f[0]
+                if not sg:
+                    print(f"{key}: kein neues Signal")
+                    continue
+                of = orderflow.fetch(sym)
+                notify(st, signal_text(name, kind, sg, of=of))
+                print(f"{key}: Signal {sg['side']} gesendet")
+                st["active"][key] = {k: sg[k] for k in ("side", "entry", "sl", "tp", "risk", "t", "rr", "strat", "ft", "max_h")} \
+                    | dict(of=orderflow.short(of, sg["side"]))
+                continue
+            if key in st["active"] or kind == "crypto":
+                continue           # alte Krypto-Strategien geben keine neuen Signale mehr
             if brake:
                 print(f"{key}: Tagesbremse aktiv")
                 continue
@@ -244,21 +354,7 @@ def main():
             if why:
                 print(f"{key}: News-Pause ({why})")
                 continue
-            if kind == "crypto":
-                same = [k for k in st["active"] if k.split("|")[0] in C.CRYPTO and k.endswith("|BO") == (strat == "bo")]
-                if strat in ("tpo", "bo") and len(same) >= C.MAX_CRYPTO_OPEN:
-                    print(f"{key}: schon ein Krypto-Trade dieser Strategie offen")
-                    continue
-            if strat in C.BOX:
-                if h1 is None:
-                    h1 = data.closed_only(data.coinbase(sym, pages=12, gran=3600), gran=3600)
-                bx = C.BOX[strat]
-                sigs = strategy.breakout_tp(strategy.group_hours(h1, bx["hours"]), bx)[-1:]
-            elif strat == "tpo":
-                sigs = analyze(bars, kind)[-2:]
-            else:
-                h1 = data.closed_only(data.coinbase(sym, pages=3, gran=3600), gran=3600)
-                sigs = strategy.breakout(h1)[-1:]
+            sigs = analyze(bars, kind)[-2:]
             for sg in sigs:
                 if not sg:
                     continue
@@ -267,19 +363,13 @@ def main():
                 dkey = f"{key}|{sg['t']}|{sg['side']}"
                 if dkey in st["sent"] or now - close_t > MAX_AGE or is_quiet(now):
                     continue
-                if strat == "tpo" and not allowed(sg, kind):
+                if not allowed(sg, kind):
                     continue
-                of = orderflow.fetch(sym) if kind == "crypto" else None
-                send(signal_text(name, kind, sg, of=of))
+                notify(st, signal_text(name, kind, sg))
                 print(f"{key}: Signal {sg['side']} gesendet")
                 st["sent"].append(dkey)
                 act = {k: sg[k] for k in ("side", "entry", "sl", "tp", "risk", "t", "rr", "strat")}
-                if sg.get("tp1"):
-                    act["tp1"] = sg["tp1"]
                 act["ft"] = close_t - 15 * 60      # Verfolgung ab der naechsten 15-Min-Kerze
-                act["max_h"] = sg.get("max_h", C.CRYPTO_MAX_HOURS)
-                if kind == "crypto":
-                    act["of"] = orderflow.short(of, sg["side"])
                 st["active"][key] = act
                 break
             else:
@@ -300,7 +390,7 @@ def main():
         if not_closed:
             lines += ["", "Kurs nicht abrufbar, bitte selbst prüfen: " + ", ".join(k.split("|")[0] for k in not_closed)]
         lines.append("Ab jetzt bis 07:00 keine neuen Signale.")
-        send("\n".join(lines))
+        notify(st, "\n".join(lines))
         st["closed_day"] = today
 
     # 22:00: Tageszusammenfassung
@@ -312,12 +402,14 @@ def main():
             for key, a in st["active"].items():
                 txt += (f"\n• {a['side']} {key.split('|')[0]} ({a.get('strat', 'Two Pole')}): Einstieg {fmt_price(a['entry'])}, "
                         f"SL {fmt_price(a['sl'])}, TP {fmt_price(a['tp'])}")
+                if a.get("kurs"):
+                    r = (a["kurs"] - a["entry"]) * (1 if a["side"] == "LONG" else -1) / a["risk"]
+                    txt += f", jetzt {fmt_price(a['kurs'])} ({r:+.1f} R)"
         else:
             txt += "\n\nKeine offenen Trades."
-        send(txt)
+        notify(st, txt)
         st["daily_day"] = today
 
-    save_state(st)
     if errors == len(markets):
         raise SystemExit("Alle Datenabrufe fehlgeschlagen")
 
