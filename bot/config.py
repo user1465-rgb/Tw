@@ -9,7 +9,7 @@ CRYPTO = {
 # US-Aktien sind seit 2026-12-24 ausgeschaltet (Wunsch: nur 24/7 handelbare Maerkte).
 # Zum Wiedereinschalten Werte eintragen, z. B. "QQQ (Nasdaq 100)": "QQQ", "SPY (S&P 500)": "SPY".
 STOCKS = {}
-MAX_LOSSES_PER_DAY = 3       # Tagesbremse: nach so vielen Verlusten heute keine neuen Signale
+MAX_LOSSES_PER_DAY = 6       # Tagesbremse: nach so vielen Verlusten heute keine neuen Signale
 
 # Telegram-Chat, an den die Signale gehen (wird genommen, wenn das Secret TELEGRAM_CHAT_ID leer ist)
 TELEGRAM_CHAT_ID = "7875895917"
@@ -18,7 +18,7 @@ TIMEFRAME_MIN = 15           # Kerzen in Minuten
 
 # Konto fuer Paper Trading
 ACCOUNT_USD = 10_000
-RISK_PCT = 1.0               # Risiko pro Trade in Prozent des Kontos
+RISK_PCT = 0.5               # Risiko pro Trade in Prozent des Kontos (bis zu 12 Trades gleichzeitig)
 MAX_LEVERAGE = 1.0           # Position hoechstens so gross wie Konto x Hebel
 
 # Stop-Loss / Take-Profit
@@ -39,11 +39,11 @@ ADX_LEN = 14
 ADX_MIN = 20.0
 USE_VWAP = False             # True = Long nur ueber VWAP, Short nur darunter
 
-# Krypto seit dem Umbau auf Swingtrading: Ausbruch mit viel Volumen auf Tages-, 12- und 8-Std.-Kerzen.
-# Begruendung und Zahlen: docs/swing.md. Die Werte liegen in der Mitte eines breiten guten Bereichs, nicht am Bestwert.
-CRYPTO_STRATS = ["swing"]
+# Krypto seit dem Umbau auf Swingtrading: Ausbruch mit viel Volumen. Begruendung und Zahlen: docs/swing.md.
+# Jeder Platz haelt je Coin einen Trade. Stehen mehrere Kerzen in einem Platz, gilt bei gleichzeitigen Signalen die laengste.
+CRYPTO_STRATS = ["swing", "s4", "s2", "s1"]
+PLAETZE = {"swing": (24, 12, 8), "s4": (4,), "s2": (2,), "s1": (1,)}      # Kerzen in Stunden
 SWING = dict(
-    hours=(24, 12, 8),            # Kerzen in Stunden; kommen Signale gleichzeitig, gilt die laengste Kerze
     n=20,                         # Schluss ueber dem Hoch (unter dem Tief) der letzten 20 Kerzen
     volumen=2.0,                  # und Volumen mindestens 2 x Durchschnitt der 20 Kerzen davor
     ema=200,                      # und auf der richtigen Seite der EMA 200

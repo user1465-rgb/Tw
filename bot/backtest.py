@@ -6,7 +6,7 @@ Aufruf:
 
 Signale kommen aus strategy.swing, Ausstiege aus trade.follow, Termine, Ruhezeit und
 Positionsgroesse aus trade. simulate() bildet nur den Ablauf von run.main() nach
-(BTC/ETH/SOL, je Coin ein Trade, Nachtsignale um 07:00, Tagesbremse).
+(BTC/ETH/SOL, je Coin und Platz ein Trade, Nachtsignale um 07:00, Tagesbremse).
 tests/test_backtest.py laesst den echten run.main() mit gestellter Uhr laufen und
 vergleicht die Trades.
 """
@@ -118,12 +118,11 @@ def tag(ts):
     return datetime.fromtimestamp(ts, tz=timezone.utc).astimezone(ZH).date()
 
 
-def signals(bars, hours):
-    """{Termin: Signal} aus dem Live-Code. Faellt mehreres auf denselben Termin, gilt die laengste Kerze."""
-    h1 = data.resample(bars, "crypto", 60)
+def signals(kerzen, hours):
+    """{Termin: Signal} aus dem Live-Code. Auf demselben Termin gilt die laengste, dann die neueste Kerze (wie swing_faellig)."""
     out = {}
-    for h in hours:
-        for x in strategy.swing(strategy.group_hours(h1, h), h):
+    for h in sorted(hours, reverse=True):
+        for x in reversed(strategy.swing(kerzen(h), h)):
             if x:
                 out.setdefault(swing_termin(x["close_t"]), x)
     return out
@@ -141,27 +140,32 @@ def fill(res, sig, bar):
     return min(bar["o"], sig["sl"]) if sig["side"] == "LONG" else max(bar["o"], sig["sl"])
 
 
-def simulate(markets, hours=None, start=None, end=None, brake=True):
-    """markets: {'BTC/USD': 15-Min-Kerzen}. Rueckgabe: abgeschlossene Trades in Signalreihenfolge."""
-    hours = tuple(hours or C.SWING["hours"])
+def simulate(markets, plaetze=None, start=None, end=None, brake=True):
+    """markets: {'BTC/USD': 15-Min-Kerzen}. plaetze: Teil von C.PLAETZE. Rueckgabe: abgeschlossene Trades in Signalreihenfolge."""
+    plaetze = plaetze or C.CRYPTO_STRATS
     pos = {m: {b["t"]: i for i, b in enumerate(bs)} for m, bs in markets.items()}
-    termine = sorted((t, k, m, x) for k, (m, b) in enumerate(markets.items()) for t, x in signals(b, hours).items())
-    frei, verluste, trades = {m: 0 for m in markets}, [], []
-    for t, k, m, x in termine:
-        if t < (start or 0) or t > (end or math.inf) or t < frei[m] or t - Q not in pos[m]:
+    termine = []                             # in der Reihenfolge, in der run.main() Coins und Plaetze prueft
+    for km, (m, b) in enumerate(markets.items()):
+        h1 = data.resample(b, "crypto", 60)
+        for kp, p in enumerate(plaetze):
+            termine += [(t, (km, kp), m, p, x) for t, x in signals(lambda h: strategy.group_hours(h1, h), C.PLAETZE[p]).items()]
+    termine.sort(key=lambda x: x[:2])
+    frei, verluste, trades = defaultdict(int), defaultdict(list), []
+    for t, k, m, p, x in termine:
+        if t < (start or 0) or t > (end or math.inf) or t < frei[k] or t - Q not in pos[m]:
             continue
-        if brake and sum(tag(z) == tag(t) for z, kz in verluste if (z, kz) <= (t, k)) >= C.MAX_LOSSES_PER_DAY:
+        if brake and sum((z, kz) <= (t, k) for z, kz in verluste[tag(t)]) >= C.MAX_LOSSES_PER_DAY:
             continue
         i = pos[m][t - Q]                    # letzte fertige Kerze: ihr Schlusskurs ist der Einstieg
         sg = strategy.swing_trade(x, markets[m][i]["c"], t - Q)
         res = outcome(markets[m], i + 1, sg)
-        if res is None:                      # am Datenende offen: zaehlt nicht, blockiert aber den Coin
-            frei[m] = math.inf
+        if res is None:                      # am Datenende offen: zaehlt nicht, blockiert aber den Platz
+            frei[k] = math.inf
             continue
-        frei[m] = res["t"] + Q
+        frei[k] = res["t"] + Q
         if round(res["r"], 2) < 0:
-            verluste.append((frei[m], k))      # run.main() geht die Coins der Reihe nach durch
-        trades.append(dict(coin=m, tf=x["tf"], side=sg["side"], signal=x["close_t"], gemeldet=t, entry=sg["entry"], sl=sg["sl"],
+            verluste[tag(frei[k])].append((frei[k], k))
+        trades.append(dict(coin=m, platz=p, tf=x["tf"], side=sg["side"], signal=x["close_t"], gemeldet=t, entry=sg["entry"], sl=sg["sl"],
                            tp=sg["tp"], risk=sg["risk"], volumen=x["volumen"], reason=res["reason"], exit=res["price"], r=res["r"],
                            ende=res["t"] + Q, fill=fill(res, sg, markets[m][pos[m][res["t"]]])))
     return trades
@@ -328,8 +332,8 @@ def report(markets, quelle, saetze):
     lo, hi = interval(tr, k)
     L += ["", f"95-%-Bereich pro Trade: ohne Kosten {lo0:+.3f} bis {hi0:+.3f} R, mit {k:.2f} % Kosten {lo:+.3f} bis {hi:+.3f} R.", ""]
     L += [f"## Einzeln (Kosten {k:.2f} %)", "", HEAD.format("Zeitebene")]
-    for h in C.SWING["hours"]:
-        L.append(row(f"{h}-Std.-Kerzen allein", stats(add_funding(simulate(markets, [h]), saetze), k)))
+    for p in C.CRYPTO_STRATS:
+        L.append(row("/".join(map(str, C.PLAETZE[p])) + "-Std.-Kerzen allein", stats(add_funding(simulate(markets, [p]), saetze), k)))
     L.append(row("alle zusammen", stats(tr, k)))
     for titel, f in (("Coin", lambda t: t["coin"]), ("Richtung", lambda t: t["side"]),
                      ("Jahr", lambda t: str(d(t["signal"]).year))):
@@ -357,9 +361,9 @@ def report(markets, quelle, saetze):
         L.append(f"| {name} | {fmt.format(s0[key])} | {fmt.format(s1[key])} |")
     gek = 100 * sum(position(t)["capped"] for t in tr) / len(tr)
     L += ["", f"Ziel erreicht: {ziel}, Stop erreicht: {stop}, Zeit abgelaufen: {len(tr) - ziel - stop}. "
-          f"Haltedauer: in der Hälfte der Fälle höchstens {dauer[len(dauer) // 2]:.0f} Tage, längste {dauer[-1]:.0f} Tage.  ",
+          f"Haltedauer: in der Hälfte der Fälle höchstens {dauer[len(dauer) // 2]:.1f} Tage, längste {dauer[-1]:.0f} Tage.  ",
           f"Gleichzeitig offen: höchstens {n} Trades, zusammen {v:.1f} × Kontogrösse und {r:.1f} % Risiko.  ",
-          f"Bei {gek:.0f} % der Trades ist die Position auf die Kontogrösse begrenzt, das Risiko also kleiner als 100 USD."]
+          f"Bei {gek:.0f} % der Trades ist die Position auf die Kontogrösse begrenzt, das Risiko also kleiner als {C.ACCOUNT_USD * C.RISK_PCT / 100:.0f} USD."]
     return "\n".join(L) + "\n"
 
 

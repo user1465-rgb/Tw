@@ -29,19 +29,20 @@ def swing_termin(close_t):
     return close_t
 
 
-def swing_faellig(now):
-    """Letzter Termin vor 'now' und die Kerzen dazu: (Termin, [(Stunden, Kerzenschluss), ...]) oder None."""
+def swing_faellig(now, hours):
+    """Letzter Termin vor 'now' und die Kerzen dazu: (Termin, [(Stunden, Kerzenschluss), ...]) oder None.
+
+    Laengste Kerze zuerst, bei gleicher Laenge (um 07:00 die ganze Nacht) die neueste zuerst.
+    """
     funde = {}
-    for h in C.SWING["hours"]:
+    for h in sorted(hours, reverse=True):
         s = h * 3600
         for close_t in range(int(now) // s * s, int(now) - 86400, -s):
             t = swing_termin(close_t)
             if t <= now:
-                funde.setdefault(t, {}).setdefault(h, close_t)      # nur die neueste Kerze je Zeitebene
-    if not funde:
-        return None
-    t = max(funde)
-    return (t, list(funde[t].items())) if now - t <= C.SWING["spaet_h"] * 3600 else None
+                funde.setdefault(t, []).append((h, close_t))
+    t = max(funde, default=0)
+    return (t, funde[t]) if now - t <= C.SWING["spaet_h"] * 3600 else None
 
 
 def allowed(sig, kind):

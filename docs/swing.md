@@ -71,3 +71,28 @@ kein Jahr im Minus. Zufällige Einstiege im Trend brachten dort -0.07 bis +0.11 
 - 4- und 6-Std.-Kerzen dazu: mehr Signale, aber schlechter pro Trade und mehr Rückgang.
 - Grösseres Ziel (1:3, 1:4): etwas mehr Gewinn pro Trade, weniger Treffer. 1:2 bleibt, wie gewünscht.
 - News-Pause: bei Trades über mehrere Tage ohne Sinn und im Backtest nicht prüfbar, darum für Krypto entfernt.
+
+## Mehr Signale: 2 bis 3 pro Tag
+
+Auftrag vom 27.12.2026: mindestens 2 bis 3 Signale täglich. Die Regeln oben ergeben nur eines pro Woche. Verglichen ab 2023, ohne Kosten
+(Stop 2.5 ATR, Ziel 1:2; Rückgang bei 0.25 % Risiko pro Trade):
+
+| Weg | Signale/Tag | Treffer | Ø R (95-%-Bereich) | nach 0.15 % Kosten | Rückgang | offen höchstens |
+|---|---|---|---|---|---|---|
+| nur 24/12/8 Std., BTC/ETH/SOL (Regeln oben) | 0.15 | 48 % | +0.40 (+0.13 bis +0.66) | +0.36 | 2 % | 3 |
+| **dazu 4, 2 und 1 Std., BTC/ETH/SOL** | **2.4** | **39 %** | **+0.16 (+0.07 bis +0.25)** | **+0.09** | **6 %** | **12** |
+| 24 bis 4 Std., 10 Coins | 2.8 | 40 % | +0.17 (+0.02 bis +0.31) | +0.13 | 21 % | 49 |
+| 24 bis 4 Std., 18 Coins | 4.9 | 39 % | +0.14 (+0.02 bis +0.27) | +0.11 | 36 % | 88 |
+| 24 bis 2 Std., 18 Coins, je Coin ein Trade | 2.5 | 37 % | +0.09 (-0.01 bis +0.18) | +0.05 | 12 % | 18 |
+| sieben weitere Trendstrategien daneben, 18 Coins, je Coin ein Trade | 1.6 | 38 % | +0.09 (-0.03 bis +0.19) | +0.06 | 17 % | 18 |
+
+Mehr Coins heisst vor allem mehr gleichzeitige Trades in dieselbe Richtung, denn Krypto läuft zusammen. Kürzere Kerzen bei BTC, ETH und SOL
+verteilen die Signale besser und bleiben auch mit Nachbarwerten (n 15–40, Volumen 1.5–3, Stop 1.5–4 ATR) in beiden Zeiträumen im Plus.
+
+**Preis dafür:** Die zusätzlichen Trades sind kürzer (die Hälfte dauert höchstens einen guten Tag) und pro Stück weniger als halb so gut.
+26 Verluste hintereinander kamen vor, 3 von 10 Monaten waren im Minus. Gebühren zählen hier wieder: ab etwa 0.5 % pro Trade bleibt nichts übrig.
+
+**Verteilung ab 2023:** an 31 % der Tage kein Signal, an 19 % eines, an 23 % zwei bis drei, an 27 % vier oder mehr. Längste Pause 5 Tage.
+
+**Risiko:** 0.5 % statt 1 % pro Trade, denn bis zu 12 Trades laufen gleichzeitig (zusammen höchstens 6 %). Die Tagesbremse greift nach 6 statt 3 Verlusten,
+das ist gleich viel Geld wie vorher. Eine Grenze pro Richtung brachte weniger Signale und keinen kleineren Rückgang.

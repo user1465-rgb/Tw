@@ -77,13 +77,13 @@ def replay(markets, start, end):
 
 class GleichWieLive(unittest.TestCase):
     def test_backtest_macht_dieselben_trades_wie_run_main(self):
-        tage = 330                          # Vorlauf wie live (EMA 200), dann 100 Tage Ablauf
+        tage = 300                          # Vorlauf wie live (EMA 200), dann 70 Tage Ablauf
         markets = {m: candles(96 * tage, i + 3, p) for i, (m, p) in enumerate((("BTC/USD", 50000), ("ETH/USD", 1600), ("SOL/USD", 60)))}
         start, end = START + 229 * 86400 + 6 * 3600, START + (tage - 1) * 86400
         live = replay(markets, start, end)
-        bt = [(t["coin"] + " (Swing)", t["side"], t["gemeldet"], round(t["entry"], 6), t["reason"], round(t["exit"], 2), t["ende"])
+        bt = [(t["coin"] + run.LABEL[t["platz"]], t["side"], t["gemeldet"], round(t["entry"], 6), t["reason"], round(t["exit"], 2), t["ende"])
               for t in backtest.simulate(markets, start=start, end=end) if t["ende"] <= end]
-        self.assertGreater(len(live), 10)
+        self.assertGreater(len(live), 60)
         self.assertEqual(sorted(live), sorted(bt))
 
 
@@ -114,9 +114,10 @@ class Regeln(unittest.TestCase):
         nacht = ts(2026, 1, 15)                                   # 01:00 Zuerich: Meldung um 07:00 = 06:00 UTC
         self.assertEqual(trade.swing_termin(nacht), nacht + 6 * 3600)
         self.assertEqual(trade.swing_termin(ts(2026, 7, 15)), ts(2026, 7, 15, 5))
-        self.assertEqual(trade.swing_faellig(nacht + 6 * 3600 + 45), (nacht + 6 * 3600, [(24, nacht), (12, nacht), (8, nacht)]))
-        self.assertEqual(trade.swing_faellig(nacht + 8 * 3600 + 45), (nacht + 8 * 3600, [(8, nacht + 8 * 3600)]))
-        self.assertEqual(trade.swing_faellig(nacht + 16 * 3600 + 45 + 4 * 3600), None)
+        self.assertEqual(trade.swing_faellig(nacht + 6 * 3600 + 45, (24, 12, 8)), (nacht + 6 * 3600, [(24, nacht), (12, nacht), (8, nacht)]))
+        self.assertEqual(trade.swing_faellig(nacht + 8 * 3600 + 45, (24, 12, 8)), (nacht + 8 * 3600, [(8, nacht + 8 * 3600)]))
+        self.assertEqual(trade.swing_faellig(nacht + 16 * 3600 + 45 + 4 * 3600, (24, 12, 8)), None)
+        self.assertEqual(trade.swing_faellig(nacht + 6 * 3600 + 45, (4,)), (nacht + 6 * 3600, [(4, nacht + 4 * 3600), (4, nacht)]))      # neueste zuerst
 
     def test_unfertige_kerzen_zaehlen_nicht(self):
         h1 = data.resample(candles(96, 3), "crypto", 60)
@@ -152,8 +153,8 @@ class Regeln(unittest.TestCase):
         self.assertFalse(trade.is_quiet(ts(2026, 7, 15, 5, 0)))     # 07:00
 
     def test_position_hoechstens_kontogroesse(self):
-        p = trade.position(dict(entry=100.0, risk=0.5))
-        self.assertEqual((p["notional"], p["risk_usd"], p["capped"]), (10_000, 50.0, True))
+        p = trade.position(dict(entry=100.0, risk=0.25))
+        self.assertEqual((p["notional"], p["risk_usd"], p["capped"]), (10_000, 25.0, True))
 
 
 class Zuverlaessigkeit(unittest.TestCase):
@@ -228,11 +229,11 @@ class Zuverlaessigkeit(unittest.TestCase):
         self.assertEqual(sum("wieder da" in x for x in self.gesendet), len(C.CRYPTO))
 
     def test_usd_mit_echter_positionsgroesse_und_kosten(self):
-        a = dict(side="LONG", entry=100.0, sl=99.5, tp=100.25, risk=0.5, t=self.now)
-        journal.add("BTC/USD", "crypto", a, dict(reason="SL", price=99.5, r=-1.0, t=self.now))
+        a = dict(side="LONG", entry=100.0, sl=99.75, tp=100.5, risk=0.25, t=self.now)
+        journal.add("BTC/USD", "crypto", a, dict(reason="SL", price=99.75, r=-1.0, t=self.now))
         vor, nach = journal.usd(journal.load())
-        self.assertAlmostEqual(vor, -50.0)            # Position auf Kontogroesse begrenzt: 50 statt 100 USD
-        self.assertAlmostEqual(nach, -65.0)
+        self.assertAlmostEqual(vor, -25.0)            # Position auf Kontogroesse begrenzt: 25 statt 50 USD
+        self.assertAlmostEqual(nach, -40.0)
 
 
 class SwingLive(unittest.TestCase):
@@ -244,10 +245,7 @@ class SwingLive(unittest.TestCase):
         return b
 
     def signal(self, faellig, tag, std):
-        with mock.patch.object(data, "coinbase", lambda *a, gran, **k: tag if gran == 86400 else std), \
-                mock.patch.object(strategy, "group_hours", lambda b, h: b), \
-                mock.patch.object(data, "closed_only", lambda b, gran: b):
-            return run.swing_signal("BTC-USD", faellig, self.KURS)
+        return run.swing_signal(lambda h: tag if h == 24 else std, faellig, self.KURS)
 
     def test_fehlende_tageskerze_blockiert_die_anderen_nicht(self):
         t = 2_000 * 86400
@@ -262,6 +260,8 @@ class SwingLive(unittest.TestCase):
         self.assertIn("Chance/Risiko: 1:2", text)
         self.assertIn("Hebel: höchstens 5×", text)
         self.assertIn("Nach 45 Tagen", text)
+        self.assertNotIn("Schon offen", text)
+        self.assertIn("Schon offen bei BTC: LONG ab 300.00", run.signal_text("BTC/USD", "crypto", s, offen=[dict(side="LONG", entry=300.0)]))
 
 
 class NurEinDauerlauf(unittest.TestCase):
@@ -277,6 +277,7 @@ class NurEinDauerlauf(unittest.TestCase):
         self.assertFalse(self.laeuft([60, 50]))                # der spaetere Lauf gibt nach, nicht der fruehere
 
 
+@mock.patch.object(C, "RISK_PCT", 1.0)
 class Kosten(unittest.TestCase):
     T = dict(side="LONG", entry=100.0, fill=101.0, risk=2.0, sl=98.0, tp=101.0)
 

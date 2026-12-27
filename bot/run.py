@@ -25,8 +25,10 @@ from trade import ZH, gran, allowed, follow, position, is_quiet, swing_faellig, 
 
 STATE = os.path.join(os.path.dirname(__file__), "..", "state", "state.json")
 MAX_AGE = C.SIGNAL_MAX_ALTER_MIN * 60
-KEYS = {"tpo": "", "bo": "|BO", "bo1": "|BO1", "bo2": "|BO2", "bo4": "|BO4", "swing": "|SWING"}      # Schluessel in state.json
-LABEL = {"tpo": "", "bo": " (Ausbruch)", "bo1": " (Ausbruch 1h)", "bo2": " (Ausbruch 2h)", "bo4": " (Ausbruch 4h)", "swing": " (Swing)"}
+KEYS = {"tpo": "", "bo": "|BO", "bo1": "|BO1", "bo2": "|BO2", "bo4": "|BO4", "swing": "|SWING",
+        "s4": "|S4", "s2": "|S2", "s1": "|S1"}      # Schluessel in state.json
+LABEL = {"tpo": "", "bo": " (Ausbruch)", "bo1": " (Ausbruch 1h)", "bo2": " (Ausbruch 2h)", "bo4": " (Ausbruch 4h)", "swing": " (Swing)",
+         "s4": " (Swing 4h)", "s2": " (Swing 2h)", "s1": " (Swing 1h)"}
 
 
 class Abgelehnt(RuntimeError):
@@ -79,7 +81,7 @@ def local(ts):
     return datetime.fromtimestamp(ts, tz=timezone.utc).astimezone(ZH).strftime("%d.%m. %H:%M")
 
 
-def signal_text(name, kind, s, test=False, of=None):
+def signal_text(name, kind, s, test=False, of=None, offen=()):
     pos = position(s)
     long = s["side"] == "LONG"
     pct = lambda x: (x / s["entry"] - 1) * 100  # noqa: E731
@@ -119,6 +121,9 @@ def signal_text(name, kind, s, test=False, of=None):
     if kind == "crypto":
         h = risiko.hebel(s, risiko.FUTURES)
         lines.append(f"Hebel: höchstens {h}× (isoliert), Einsatz dann ≈ {fmt_price(pos['notional'] / h)} USD")
+    if offen:
+        lines += ["", f"Schon offen bei {name.split('/')[0]}: " + ", ".join(f"{a['side']} ab {fmt_price(a['entry'])}" for a in offen)
+                  + ". Das hier ist ein zusätzlicher Trade."]
     lines += [
         "",
         "Begründung:",
@@ -174,25 +179,38 @@ def fetch(kind, sym, seit=None):
     return data.resample(bars, kind, C.TIMEFRAME_MIN)
 
 
-def swing_signal(sym, faellig, kurs):
-    """Trade zum aktuellen Kurs, falls eine der gerade faelligen Kerzen ein Signal gibt. kurs: letzte fertige 15-Min-Kerze."""
-    h1 = fehlt = None
+def swing_signal(kerzen, faellig, kurs):
+    """Trade zum aktuellen Kurs, falls eine der gerade faelligen Kerzen ein Signal gibt.
+
+    kerzen(Stunden) liefert fertige Kerzen, kurs ist die letzte fertige 15-Min-Kerze.
+    """
+    fehlt, signale = None, {}
     for hrs, close_t in faellig:
-        if hrs == 24:
-            bars = data.closed_only(data.coinbase(sym, pages=3, gran=86400), gran=86400)
-        else:
-            if h1 is None:
-                h1 = data.closed_only(data.coinbase(sym, pages=22, gran=3600), gran=3600)
-            bars = strategy.group_hours(h1, hrs)
-        if not bars or bars[-1]["t"] + hrs * 3600 < close_t:
-            fehlt = hrs                    # eine andere faellige Kerze kann trotzdem ein Signal geben
-            continue
-        sg = next((x for x in strategy.swing(bars, hrs)[-3:] if x and x["close_t"] == close_t), None)
-        if sg:
-            return strategy.swing_trade(sg, kurs["c"], kurs["t"])
+        if hrs not in signale:
+            bars = kerzen(hrs)
+            if not bars or bars[-1]["t"] + hrs * 3600 < close_t:
+                fehlt = hrs                # eine andere faellige Kerze kann trotzdem ein Signal geben
+                bars = []
+            signale[hrs] = {x["close_t"]: x for x in strategy.swing(bars, hrs)[-24:] if x}
+        if close_t in signale[hrs]:
+            return strategy.swing_trade(signale[hrs][close_t], kurs["c"], kurs["t"])
     if fehlt:
         raise RuntimeError(f"{fehlt}-Std.-Kerze fehlt noch")
     return None
+
+
+class Kerzen:
+    """Lange Kerzen eines Coins; die 1-Std.-Kerzen werden je Durchlauf nur einmal geholt."""
+
+    def __init__(self, sym):
+        self.sym, self.h1 = sym, None
+
+    def __call__(self, hrs):
+        if hrs == 24:
+            return data.closed_only(data.coinbase(self.sym, pages=3, gran=86400), gran=86400)
+        if self.h1 is None:
+            self.h1 = data.closed_only(data.coinbase(self.sym, pages=22, gran=3600), gran=3600)
+        return strategy.group_hours(self.h1, hrs)
 
 
 def main():
@@ -283,6 +301,7 @@ def check(st, now):
         if len(bars) < 300:
             print(f"{name}: zu wenige Kerzen ({len(bars)})")
             continue
+        kerzen = Kerzen(sym)
         for strat in strats:
             key = name + KEYS[strat]
             # 1) offenen Trade verfolgen
@@ -322,25 +341,25 @@ def check(st, now):
                     a["kurs"] = bars[-1]["c"]
 
             # 2) neues Signal
-            if strat == "swing":
-                f = None if quiet else swing_faellig(now)
-                if not f or st.setdefault("geprueft", {}).get(name) == f[0]:
+            if strat in C.PLAETZE:
+                f = None if quiet else swing_faellig(now, C.PLAETZE[strat])
+                if not f or st.setdefault("geprueft", {}).get(key) == f[0]:
                     continue
                 sg = None
                 if key in st["active"] or brake:
                     print(f"{key}: Termin {local(f[0])} ausgelassen ({'Tagesbremse' if brake else 'Trade offen'})")
                 else:
                     try:
-                        sg = swing_signal(sym, f[1], bars[-1])
+                        sg = swing_signal(kerzen, f[1], bars[-1])
                     except Exception as e:  # noqa: BLE001
                         print(f"{key}: {e}, nächster Versuch in 15 Minuten")
                         continue
-                st["geprueft"][name] = f[0]
+                st["geprueft"][key] = f[0]
                 if not sg:
                     print(f"{key}: kein neues Signal")
                     continue
                 of = orderflow.fetch(sym)
-                notify(st, signal_text(name, kind, sg, of=of))
+                notify(st, signal_text(name, kind, sg, of=of, offen=[a for k, a in st["active"].items() if k.split("|")[0] == name]))
                 print(f"{key}: Signal {sg['side']} gesendet")
                 st["active"][key] = {k: sg[k] for k in ("side", "entry", "sl", "tp", "risk", "t", "rr", "strat", "ft", "max_h")} \
                     | dict(of=orderflow.short(of, sg["side"]))
