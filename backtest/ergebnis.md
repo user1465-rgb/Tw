@@ -1,6 +1,6 @@
 # Backtest der aktiven Strategie
 
-Quelle: binance, Signale 18.03.2018 bis 03.12.2026, erstellt 2026-12-27 14:23 UTC.  
+Quelle: binance, Signale 18.03.2018 bis 03.12.2026, erstellt 2026-12-27 17:19 UTC.  
 Regeln aus `bot/config.py` (SWING): Ausbruch mit viel Volumen, Ziel 2-mal so weit wie der Stop. Gerechnet wird mit demselben Code wie im Live-Bot.  
 R = Vielfaches des Risikos. USD = Konto 10'000 ohne Zinseszins, Position höchstens so gross wie das Konto.  
 Zu allen Kosten über 0 % kommt das echte Funding dazu. Rückgang = vom höchsten Kontostand bis zum tiefsten danach.
