@@ -7,7 +7,7 @@
  },
  "ausgang": [],
  "closed_day": "2026-12-24",
- "daily_day": "2026-12-27",
+ "daily_day": "2026-12-28",
  "geprueft": {
   "BTC/USD": 1798387200,
   "ETH/USD": 1798387200,
@@ -26,7 +26,7 @@
     "FOMC Meeting Minutes"
    ]
   ],
-  "tried": 1798487145.000332
+  "tried": 1798491045.0002806
  },
  "night": [],
  "regeln": {
