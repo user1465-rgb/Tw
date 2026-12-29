@@ -52,7 +52,7 @@ TAG = dict(
     ema=50,                       # auf der richtigen Seite der EMA 50, auf 1 Std. UND auf 4 Std.
     ruhe_tage=30,                 # ATR (1 Std.) kleiner als im Mittel (Median) der letzten 30 Tage
     wochenende=False,             # Samstag und Sonntag (UTC) keine Signale
-    punkte_min=4,                 # mindestens 4 der 6 Qualitaetspunkte (docs/faktoren.md); Grenzen = Mittelwerte 2018 bis 2022:
+    punkte_min=2,                 # mindestens 2 der 6 Qualitaetspunkte (docs/faktoren.md); Grenzen = Mittelwerte 2018 bis 2022:
     punkte=dict(
         ruhe=0.81,                # ATR (1 Std.) unter dem 0.81-Fachen ihres 30-Tage-Medians
         volumen_stunde=2.70,      # Volumen der letzten Stunde ueber dem 2.70-Fachen des 24-Std.-Schnitts

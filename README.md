@@ -11,7 +11,7 @@ Keine Anlageberatung.
 - **Strategie: starker Schub in Trendrichtung**, geprüft alle 5 Minuten:
   - Ausbruch über das Hoch der letzten 5 Stunden, in den letzten 15 Minuten mindestens 3-faches Volumen, Trend auf 1 **und** 4 Stunden zeigt in dieselbe Richtung,
     Bitcoin läuft gleichzeitig mit, und der Markt war vorher ruhig. Short umgekehrt. Am Wochenende keine Signale.
-  - Dazu mindestens 4 von 6 Qualitätspunkten ([`docs/faktoren.md`](docs/faktoren.md)). Die Meldung nennt sie.
+  - Dazu mindestens 2 von 6 Qualitätspunkten ([`docs/faktoren.md`](docs/faktoren.md)). Die Meldung nennt sie.
   - Stop-Loss 1.5 × ATR (1 Stunde), **Take-Profit doppelt so weit weg**. Spätestens nach 12 Stunden schliessen.
   - Die Meldung nennt den Kurs, bis zu dem sich ein späterer Einstieg noch lohnt.
   - Je Coin höchstens 1 offener Trade, zusammen höchstens 3.
