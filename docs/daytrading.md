@@ -13,7 +13,7 @@ Long (Short umgekehrt), geprüft alle 5 Minuten:
 3. Der Coin ist in der letzten Stunde um mehr als 1.5 ATR (1 Stunde) gestiegen, **und Bitcoin ebenso** (an seiner eigenen ATR gemessen).
 4. Der Markt war vorher ruhig: ATR (1 Stunde) kleiner als ihr Median der letzten 30 Tage.
 5. Montag bis Freitag (UTC). Am Wochenende war der Vorteil im Test nahe null.
-6. Mindestens 4 von 6 Qualitätspunkten: sehr ruhiger Markt davor, viel Volumen in der ganzen Stunde, frischer Trend (tiefer ADX), Bitcoin besonders stark,
+6. Mindestens 2 von 6 Qualitätspunkten: sehr ruhiger Markt davor, viel Volumen in der ganzen Stunde, frischer Trend (tiefer ADX), Bitcoin besonders stark,
    Ethereum besonders stark, Platz bis zur nächsten runden Zahl. Herleitung und alle geprüften Faktoren: [`faktoren.md`](faktoren.md).
 
 Stop 1.5 ATR (1 Stunde), Ziel doppelt so weit (1:2), nach 12 Stunden Schluss. Coins BTC, ETH, SOL (Vorgabe). Pause nach 3 Verlusten an einem Tag.
@@ -50,3 +50,22 @@ Mehr in [`faktoren.md`](faktoren.md).
 
 - Ziel 1:2: mehr Gewinn pro Trade, aber weiter weg und weniger Treffer, siehe [`faktoren.md`](faktoren.md).
 - Gebühren wurden bei der Auswahl nicht berücksichtigt (Vorgabe). Zur Einordnung vor echtem Geld: 0.1 % pro Trade halbieren den Gewinn ab 2023 (+0.12 statt +0.24 R), 0.2 % zehren ihn auf.
+
+## Entscheid vom 29.12.2026: etwas lockerer
+
+Fabian wollte mehr Signale. Seither reichen 2 statt 4 von 6 Qualitätspunkten, alles andere ist gleich.
+Binance Januar 2022 bis Dezember 2026, ohne Gebühren:
+
+| | 4 Punkte (bis 29.12.) | **2 Punkte** | ohne Punkte, Volumen 2x |
+|---|---|---|---|
+| Signale pro Woche | 3.2 | **5.6** | 7.3 |
+| Treffer | 49.5 % | **47.4 %** | 44.4 % |
+| Gewinn pro Trade | +0.37 R | **+0.28 R** | +0.20 R |
+| Gewinn zusammen | +308 R | **+399 R** | +383 R |
+| grösster Rückgang | 13 R | **16 R** | 19 R |
+| längste Verlustserie | 11 | **15** | 14 |
+| Werktage mit Signal | 28 % | **45 %** | 55 % |
+
+Gegenprobe Coinbase 2022 bis 2026 (Kurse wie live): 1341 statt 751 Trades, 46.9 statt 49.1 % Treffer, +353 statt +273 R, Rückgang 8 statt 6 %, jedes Jahr im Plus.
+Die Zusatztrades bringen im Schnitt nur rund +0.15 R. Vor echtem Geld deshalb mit Gebühren nochmals prüfen.
+Noch weiter lockern bringt keinen Gesamtgewinn mehr, in den letzten 6 Monaten blieb fast nichts übrig.

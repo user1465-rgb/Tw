@@ -131,9 +131,9 @@ class Regeln(unittest.TestCase):
     def test_punkte_entscheiden_mit(self):
         m = {"BTC/USD": self.btc, "ETH/USD": self.eth}
         alle = backtest.signals(m, p=dict(punkte_min=0))
-        self.assertTrue(all(x[3]["punkte"] >= 4 for x in self.sig))
+        self.assertTrue(all(x[3]["punkte"] >= C.TAG["punkte_min"] for x in self.sig))
         self.assertLess(len(self.sig), len(alle))
-        self.assertEqual(self.sig, [x for x in alle if x[3]["punkte"] >= 4])
+        self.assertEqual(self.sig, [x for x in alle if x[3]["punkte"] >= C.TAG["punkte_min"]])
 
     def test_runde_zahl(self):
         self.assertAlmostEqual(strategy.runde_zahl(61000, 1), 1500)
