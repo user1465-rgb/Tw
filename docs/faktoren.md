@@ -2,7 +2,7 @@
 
 Auftrag: jeden Faktor einzeln und kombiniert gegen die bisherigen Regeln testen und nur einbauen, was messbar hilft. Coins: BTC, ETH, SOL.
 
-**Nachtrag:** In der Nachtschicht wurden daraus 4 von 6 Punkten, Prüfung alle 5 Minuten und Ziel 1:2, siehe [`nachtschicht.md`](nachtschicht.md). Die Zahlen hier
+**Nachtrag:** In der Nachtschicht wurden daraus 4 von 6 Punkten, Prüfung alle 5 Minuten und Ziel 1:2, siehe [`nachtschicht.md`](nachtschicht.md). Seit 29.12.2026 reichen 2 Punkte (mehr Signale), siehe [`daytrading.md`](daytrading.md). Die Zahlen hier
 gelten für die erste Fassung mit 3 Punkten.
 
 ## Ergebnis
