@@ -1,6 +1,6 @@
 # Backtest der aktiven Strategie
 
-Quelle: coinbase, Signale 31.01.2022 bis 28.12.2026, erstellt 2026-12-29 15:40 UTC.  
+Quelle: coinbase, Signale 31.01.2022 bis 28.12.2026, erstellt 2026-12-29 16:05 UTC.  
 Regeln aus `bot/config.py` (TAG): starker Schub in Trendrichtung, Ziel 2-mal so weit wie der Stop. Gerechnet wird mit demselben Code wie im Live-Bot.  
 R = Vielfaches des Risikos. USD = Konto 10'000 ohne Zinseszins, Risiko 1 % pro Trade.  
 Zu allen Kosten über 0 % kommt das echte Funding dazu. Rückgang = vom höchsten Kontostand bis zum tiefsten danach.
