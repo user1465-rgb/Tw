@@ -66,5 +66,6 @@ Binance Januar 2022 bis Dezember 2026, ohne Gebühren:
 | längste Verlustserie | 11 | **15** | 14 |
 | Werktage mit Signal | 28 % | **45 %** | 55 % |
 
+Gegenprobe Coinbase 2022 bis 2026 (Kurse wie live): 1341 statt 751 Trades, 46.9 statt 49.1 % Treffer, +353 statt +273 R, Rückgang 8 statt 6 %, jedes Jahr im Plus.
 Die Zusatztrades bringen im Schnitt nur rund +0.15 R. Vor echtem Geld deshalb mit Gebühren nochmals prüfen.
 Noch weiter lockern bringt keinen Gesamtgewinn mehr, in den letzten 6 Monaten blieb fast nichts übrig.
