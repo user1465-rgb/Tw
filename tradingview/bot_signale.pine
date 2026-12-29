@@ -31,7 +31,7 @@ const float  SL_ATR = 1.5
 const int    MAX_STD = 12
 const int    MAX_VERLUSTE = 3               // Tagesbremse
 // Ab hier gelten die heutigen Regeln im Bot. Davor sind alle Signale nur Beispiele.
-const int    BOT_START = timestamp("2026-12-27T21:45:00+00:00")
+const int    BOT_START = timestamp("2026-12-29T15:50:00+00:00")
 
 type Trade
     string name
