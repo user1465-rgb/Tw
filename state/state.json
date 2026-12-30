@@ -3,6 +3,7 @@
   "BTC/USD|TAG": {
    "entry": 48662.24,
    "ft": 1798607700,
+   "kurs": 48605.79,
    "max_h": 12,
    "of": "dagegen; Druck1h +1%; Druck4h -5%; OI4h -3.7%; LS 0.70",
    "risk": 518.7020034056832,
@@ -14,9 +15,24 @@
    "tf": 5,
    "tp": 49699.644006811366
   },
+  "ETH/USD|TAG": {
+   "entry": 1571.4,
+   "ft": 1798608000,
+   "max_h": 12,
+   "of": "dagegen; Druck1h -17%; Druck4h -13%; OI4h -5.9%; LS 0.73",
+   "risk": 17.258414555634154,
+   "rr": 2.0,
+   "side": "LONG",
+   "sl": 1554.141585444366,
+   "strat": "Daytrading-Schub",
+   "t": 1798608000,
+   "tf": 5,
+   "tp": 1605.9168291112685
+  },
   "SOL/USD|TAG": {
    "entry": 60.1,
    "ft": 1798607700,
+   "kurs": 60.08,
    "max_h": 12,
    "of": "gemischt; Druck1h -23%; Druck4h +9%; OI4h -0.1%; LS 0.72",
    "risk": 0.701566588762323,
@@ -96,6 +112,9 @@
   "SOL/USD|BO1|1798358400|LONG",
   "BTC/USD|BO1|1798369200|LONG",
   "BTC/USD|TAG|1798607700",
-  "SOL/USD|TAG|1798607700"
+  "SOL/USD|TAG|1798607700",
+  "BTC/USD|TAG|1798608000",
+  "ETH/USD|TAG|1798608000",
+  "SOL/USD|TAG|1798608000"
  ]
 }
