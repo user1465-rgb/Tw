@@ -26,7 +26,7 @@
     "FOMC Meeting Minutes"
    ]
   ],
-  "tried": 1798662961.9883761
+  "tried": 1798666845.0001762
  },
  "night": [],
  "regeln": {
@@ -74,6 +74,7 @@
   "BTC/USD|TAG|1798608300",
   "ETH/USD|TAG|1798608300",
   "SOL/USD|TAG|1798608300",
-  "BTC/USD|TAG|1798666200"
+  "BTC/USD|TAG|1798666200",
+  "BTC/USD|TAG|1798666800"
  ]
 }
