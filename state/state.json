@@ -1,21 +1,5 @@
 {
- "active": {
-  "ETH/USD|TAG": {
-   "entry": 1571.4,
-   "ft": 1798608000,
-   "kurs": 1564.87,
-   "max_h": 12,
-   "of": "dagegen; Druck1h -17%; Druck4h -13%; OI4h -5.9%; LS 0.73",
-   "risk": 17.258414555634154,
-   "rr": 2.0,
-   "side": "LONG",
-   "sl": 1554.141585444366,
-   "strat": "Daytrading-Schub",
-   "t": 1798608000,
-   "tf": 5,
-   "tp": 1605.9168291112685
-  }
- },
+ "active": {},
  "ausfall": {
   "BTC/USD": 0,
   "ETH/USD": 0,
