@@ -3,7 +3,7 @@
   "BTC/USD|TAG": {
    "entry": 50646.35,
    "ft": 1798676700,
-   "kurs": 50934.41,
+   "kurs": 51044.71,
    "max_h": 12,
    "of": "dagegen; Druck1h -15%; Druck4h -13%; OI4h -6.1%; LS 0.73",
    "risk": 680.8910996094434,
@@ -18,7 +18,7 @@
   "ETH/USD|TAG": {
    "entry": 1618.28,
    "ft": 1798677000,
-   "kurs": 1634.53,
+   "kurs": 1637.79,
    "max_h": 12,
    "of": "dagegen; Druck1h -34%; Druck4h -8%; OI4h -3.4%; LS 0.74",
    "risk": 24.06269084813197,
@@ -33,7 +33,7 @@
   "SOL/USD|TAG": {
    "entry": 60.92,
    "ft": 1798677000,
-   "kurs": 60.69,
+   "kurs": 60.8,
    "max_h": 12,
    "of": "gemischt; Druck1h +6%; Druck4h -6%; OI4h -4.3%; LS 0.75",
    "risk": 0.9132968827272814,
@@ -72,7 +72,7 @@
     "FOMC Meeting Minutes"
    ]
   ],
-  "tried": 1798704360.7952662
+  "tried": 1798708245.0002975
  },
  "night": [],
  "regeln": {
