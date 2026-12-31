@@ -3,7 +3,7 @@
   "BTC/USD|TAG": {
    "entry": 50646.35,
    "ft": 1798676700,
-   "kurs": 51164.02,
+   "kurs": 51296.59,
    "max_h": 12,
    "of": "dagegen; Druck1h -15%; Druck4h -13%; OI4h -6.1%; LS 0.73",
    "risk": 680.8910996094434,
@@ -18,7 +18,7 @@
   "ETH/USD|TAG": {
    "entry": 1618.28,
    "ft": 1798677000,
-   "kurs": 1643.42,
+   "kurs": 1646.42,
    "max_h": 12,
    "of": "dagegen; Druck1h -34%; Druck4h -8%; OI4h -3.4%; LS 0.74",
    "risk": 24.06269084813197,
@@ -33,7 +33,7 @@
   "SOL/USD|TAG": {
    "entry": 60.92,
    "ft": 1798677000,
-   "kurs": 61.11,
+   "kurs": 61.31,
    "max_h": 12,
    "of": "gemischt; Druck1h +6%; Druck4h -6%; OI4h -4.3%; LS 0.75",
    "risk": 0.9132968827272814,
@@ -61,7 +61,7 @@
  },
  "last_report": "2026-W52",
  "news": {
-  "date": "2026-12-30",
+  "date": "2026-12-31",
   "earnings": [],
   "errors": [
    "Quartalszahlen: kein TWELVEDATA_API_KEY, Quartalszahlen-Pause aus"
@@ -72,7 +72,7 @@
     "FOMC Meeting Minutes"
    ]
   ],
-  "tried": 1798689045.0002694
+  "tried": 1798693245.0003085
  },
  "night": [],
  "regeln": {
