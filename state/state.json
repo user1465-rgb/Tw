@@ -3,6 +3,7 @@
   "BTC/USD|TAG": {
    "entry": 48735.94,
    "ft": 1798813800,
+   "kurs": 48796.07,
    "max_h": 12,
    "of": "dagegen; Druck1h +36%; Druck4h +21%; OI4h -1.9%; LS 0.71",
    "risk": 427.37607602784374,
@@ -111,6 +112,7 @@
   "ETH/USD|TAG|1798677600",
   "SOL/USD|TAG|1798677600",
   "ETH/USD|TAG|1798677900",
-  "BTC/USD|TAG|1798813800"
+  "BTC/USD|TAG|1798813800",
+  "BTC/USD|TAG|1798814100"
  ]
 }
