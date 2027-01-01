@@ -3,7 +3,7 @@
   "BTC/USD|TAG": {
    "entry": 47611.94,
    "ft": 1798839600,
-   "kurs": 47815.55,
+   "kurs": 47456.37,
    "max_h": 12,
    "of": "dagegen; Druck1h +13%; Druck4h +11%; OI4h +1.3%; LS 0.70",
    "risk": 473.82633788320453,
@@ -18,7 +18,7 @@
   "ETH/USD|TAG": {
    "entry": 1568.47,
    "ft": 1798838100,
-   "kurs": 1572.23,
+   "kurs": 1562.2,
    "max_h": 12,
    "of": "dagegen; Druck1h +46%; Druck4h +9%; OI4h -8.8%; LS 0.75",
    "risk": 17.85759714018421,
@@ -33,7 +33,7 @@
   "SOL/USD|TAG": {
    "entry": 59.8,
    "ft": 1798837800,
-   "kurs": 59.39,
+   "kurs": 59.0,
    "max_h": 12,
    "of": "dagegen; Druck1h +10%; Druck4h +11%; OI4h +4.0%; LS 0.73",
    "risk": 0.772136203521079,
