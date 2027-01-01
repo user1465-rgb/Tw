@@ -1,5 +1,20 @@
 {
- "active": {},
+ "active": {
+  "BTC/USD|TAG": {
+   "entry": 48735.94,
+   "ft": 1798813800,
+   "max_h": 12,
+   "of": "dagegen; Druck1h +36%; Druck4h +21%; OI4h -1.9%; LS 0.71",
+   "risk": 427.37607602784374,
+   "rr": 2.0,
+   "side": "SHORT",
+   "sl": 49163.31607602785,
+   "strat": "Daytrading-Schub",
+   "t": 1798813800,
+   "tf": 5,
+   "tp": 47881.18784794431
+  }
+ },
  "ausfall": {
   "BTC/USD": 0,
   "ETH/USD": 0,
@@ -95,6 +110,7 @@
   "ETH/USD|TAG|1798677300",
   "ETH/USD|TAG|1798677600",
   "SOL/USD|TAG|1798677600",
-  "ETH/USD|TAG|1798677900"
+  "ETH/USD|TAG|1798677900",
+  "BTC/USD|TAG|1798813800"
  ]
 }
