@@ -33,3 +33,4 @@ signal_zeit,ende_zeit,wert,art,richtung,einstieg,ausstieg,grund,r,orderflow,usd,
 2026-12-31 01:35,2026-12-31 13:35,SOL/USD,crypto,LONG,60.92,61.72,ZEIT,0.88,gemischt; Druck1h +6%; Druck4h -6%; OI4h -4.3%; LS 0.75,87.59,10.01
 2027-01-01 15:35,2027-01-01 17:20,BTC/USD,crypto,SHORT,48735.9,49163.3,SL,-1.00,dagegen; Druck1h +36%; Druck4h +21%; OI4h -1.9%; LS 0.71,-100.00,17.11
 2027-01-01 22:15,2027-01-01 22:45,BTC/USD,crypto,SHORT,48370.2,47422.5,TP,2.00,dagegen; Druck1h +23%; Druck4h +16%; OI4h +0.4%; LS 0.70,200.00,15.31
+2027-01-01 22:15,2027-01-02 01:10,SOL/USD,crypto,SHORT,59.8,58.2557,TP,2.00,dagegen; Druck1h +10%; Druck4h +11%; OI4h +4.0%; LS 0.73,200.00,11.62
