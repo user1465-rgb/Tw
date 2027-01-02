@@ -1,36 +1,5 @@
 {
- "active": {
-  "BTC/USD|TAG": {
-   "entry": 47611.94,
-   "ft": 1798839600,
-   "kurs": 47133.59,
-   "max_h": 12,
-   "of": "dagegen; Druck1h +13%; Druck4h +11%; OI4h +1.3%; LS 0.70",
-   "risk": 473.82633788320453,
-   "rr": 2.0,
-   "side": "SHORT",
-   "sl": 48085.76633788321,
-   "strat": "Daytrading-Schub",
-   "t": 1798839600,
-   "tf": 5,
-   "tp": 46664.28732423359
-  },
-  "ETH/USD|TAG": {
-   "entry": 1568.47,
-   "ft": 1798838100,
-   "kurs": 1541.35,
-   "max_h": 12,
-   "of": "dagegen; Druck1h +46%; Druck4h +9%; OI4h -8.8%; LS 0.75",
-   "risk": 17.85759714018421,
-   "rr": 2.0,
-   "side": "SHORT",
-   "sl": 1586.3275971401843,
-   "strat": "Daytrading-Schub",
-   "t": 1798838100,
-   "tf": 5,
-   "tp": 1532.7548057196316
-  }
- },
+ "active": {},
  "ausfall": {
   "BTC/USD": 0,
   "ETH/USD": 0,
